@@ -1,6 +1,7 @@
 import { NavigationContainer } from '@react-navigation/native'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
+import { Ionicons } from '@expo/vector-icons'
 import { useAuthStore } from '@/store/auth.store'
 
 import LoginScreen from '@/screens/auth/LoginScreen'
@@ -49,16 +50,29 @@ function AuthNavigator() {
 function TabNavigator() {
   return (
     <Tab.Navigator
-      screenOptions={{
+      screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: '#0054A6',
+        tabBarActiveTintColor: '#065f46',
         tabBarInactiveTintColor: '#9CA3AF',
-      }}
+        tabBarStyle: { paddingBottom: 4, height: 60 },
+        tabBarLabelStyle: { fontSize: 11, marginBottom: 2 },
+        tabBarIcon: ({ focused, color, size }) => {
+          type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
+          const icons: Record<string, [IoniconsName, IoniconsName]> = {
+            Dashboard:     ['home',          'home-outline'],
+            History:       ['time',          'time-outline'],
+            Notifications: ['notifications', 'notifications-outline'],
+            Profile:       ['person',        'person-outline'],
+          }
+          const [active, inactive] = icons[route.name] ?? ['ellipse', 'ellipse-outline']
+          return <Ionicons name={focused ? active : inactive} size={size} color={color} />
+        },
+      })}
     >
-      <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Accueil' }} />
-      <Tab.Screen name="History" component={HistoryScreen} options={{ title: 'Historique' }} />
+      <Tab.Screen name="Dashboard"     component={DashboardScreen}     options={{ title: 'Accueil' }} />
+      <Tab.Screen name="History"       component={HistoryScreen}       options={{ title: 'Historique' }} />
       <Tab.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Alertes' }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profil' }} />
+      <Tab.Screen name="Profile"       component={ProfileScreen}       options={{ title: 'Profil' }} />
     </Tab.Navigator>
   )
 }
