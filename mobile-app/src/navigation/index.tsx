@@ -1,0 +1,93 @@
+import { NavigationContainer } from '@react-navigation/native'
+import { createNativeStackNavigator } from '@react-navigation/native-stack'
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
+import { useAuthStore } from '@/store/auth.store'
+
+import LoginScreen from '@/screens/auth/LoginScreen'
+import DashboardScreen from '@/screens/student/DashboardScreen'
+import HistoryScreen from '@/screens/student/HistoryScreen'
+import ModuleDetailScreen from '@/screens/student/ModuleDetailScreen'
+import NotificationsScreen from '@/screens/student/NotificationsScreen'
+import ProfileScreen from '@/screens/student/ProfileScreen'
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+export type RootStackParams = {
+  Auth: undefined
+  App: undefined
+}
+
+export type AuthStackParams = {
+  Login: undefined
+}
+
+export type TabParams = {
+  Dashboard: undefined
+  History: undefined
+  Notifications: undefined
+  Profile: undefined
+}
+
+export type AppStackParams = {
+  Tabs: undefined
+  ModuleDetail: { moduleId: string; moduleNom: string }
+}
+
+// ─── Navigators ───────────────────────────────────────────────────────────────
+const Root = createNativeStackNavigator<RootStackParams>()
+const AuthStack = createNativeStackNavigator<AuthStackParams>()
+const AppStack = createNativeStackNavigator<AppStackParams>()
+const Tab = createBottomTabNavigator<TabParams>()
+
+function AuthNavigator() {
+  return (
+    <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+      <AuthStack.Screen name="Login" component={LoginScreen} />
+    </AuthStack.Navigator>
+  )
+}
+
+function TabNavigator() {
+  return (
+    <Tab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: '#0054A6',
+        tabBarInactiveTintColor: '#9CA3AF',
+      }}
+    >
+      <Tab.Screen name="Dashboard" component={DashboardScreen} options={{ title: 'Accueil' }} />
+      <Tab.Screen name="History" component={HistoryScreen} options={{ title: 'Historique' }} />
+      <Tab.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Alertes' }} />
+      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profil' }} />
+    </Tab.Navigator>
+  )
+}
+
+function AppNavigator() {
+  return (
+    <AppStack.Navigator>
+      <AppStack.Screen name="Tabs" component={TabNavigator} options={{ headerShown: false }} />
+      <AppStack.Screen
+        name="ModuleDetail"
+        component={ModuleDetailScreen}
+        options={({ route }) => ({ title: route.params.moduleNom })}
+      />
+    </AppStack.Navigator>
+  )
+}
+
+export default function RootNavigator() {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+
+  return (
+    <NavigationContainer>
+      <Root.Navigator screenOptions={{ headerShown: false }}>
+        {isAuthenticated ? (
+          <Root.Screen name="App" component={AppNavigator} />
+        ) : (
+          <Root.Screen name="Auth" component={AuthNavigator} />
+        )}
+      </Root.Navigator>
+    </NavigationContainer>
+  )
+}

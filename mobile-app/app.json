@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "SmartAttend",
+    "slug": "smartattend",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0054A6"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "ma.fst.smartattend"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0054A6"
+      },
+      "package": "ma.fst.smartattend",
+      "googleServicesFile": "./google-services.json"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#0054A6"
+        }
+      ]
+    ]
+  }
+}

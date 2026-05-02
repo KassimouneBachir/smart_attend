@@ -1,0 +1,102 @@
+spring:
+  application:
+    name: smartattend-backend
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/smartattend}
+    username: ${SPRING_DATASOURCE_USERNAME:smartattend}
+    password: ${SPRING_DATASOURCE_PASSWORD:changeme}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+        default_schema: public
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: 6379
+      password: ${SPRING_DATA_REDIS_PASSWORD:changeme}
+
+  mvc:
+    pathmatch:
+      use-suffix-pattern: false
+
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  compression:
+    enabled: true
+
+# ─── JWT ──────────────────────────────────────────────────────────────────────
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    access-ttl-ms: ${JWT_ACCESS_TTL_MS:900000}
+    refresh-ttl-ms: ${JWT_REFRESH_TTL_MS:604800000}
+  ai:
+    service-url: ${AI_SERVICE_URL:http://localhost:8001}
+    recognition-threshold: ${RECOGNITION_THRESHOLD:0.85}
+  minio:
+    url: ${MINIO_URL:http://localhost:9000}
+    access-key: ${MINIO_ACCESS_KEY:minioadmin}
+    secret-key: ${MINIO_SECRET_KEY:changeme}
+    bucket-embeddings: ${MINIO_BUCKET_EMBEDDINGS:embeddings}
+  embedding:
+    aes-key: ${EMBEDDING_AES_KEY}
+  absence:
+    alert-threshold-percent: 33
+    late-threshold-minutes: 15
+
+# ─── Resilience4j ─────────────────────────────────────────────────────────────
+resilience4j:
+  circuitbreaker:
+    instances:
+      ai-service:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+
+# ─── Actuator ─────────────────────────────────────────────────────────────────
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# ─── OpenAPI / Swagger ────────────────────────────────────────────────────────
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    display-request-duration: true
+
+# ─── Logging ──────────────────────────────────────────────────────────────────
+logging:
+  level:
+    ma.fst.smartattend: INFO
+    org.springframework.security: WARN
