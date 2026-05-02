@@ -38,6 +38,29 @@ docs/
 # ─── Docker ──────────────────────────────────────────────────────────────────
 docker-compose.override.yml
 
+# ─── Node.js ─────────────────────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ─── Expo / React Native ─────────────────────────────────────────────────────
+.expo/
+*.orig.*
+web-build/
+android/
+ios/
+
+# ─── Build outputs ────────────────────────────────────────────────────────────
+web-app/dist/
+web-app/.vite/
+
+# ─── Claude Code ─────────────────────────────────────────────────────────────
+.claude/
+
+# ─── Prototype (référence locale uniquement) ─────────────────────────────────
+prototype/
+
 # ─── OS ──────────────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db
