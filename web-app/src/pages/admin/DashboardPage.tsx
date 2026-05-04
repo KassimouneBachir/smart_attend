@@ -1,14 +1,7 @@
 import { useState } from 'react'
 import {
-  Typography, Avatar, Button, Card, CardContent, Grid, Tabs, Tab, Box,
-  Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper,
-  Dialog, DialogTitle, DialogContent, DialogActions, TextField, Chip, Alert,
-  Tooltip, Select, MenuItem, FormControl, InputLabel, InputAdornment,
-  IconButton, Snackbar, CircularProgress
-} from '@mui/material'
-import {
   Users, BookOpen, GraduationCap, Plus, Edit, Trash2, BarChart3,
-  Search, Shield, AlertTriangle, CheckCircle2
+  Search, Shield, AlertTriangle, CheckCircle2, X
 } from 'lucide-react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip,
@@ -22,6 +15,7 @@ import {
   type CreateModuleRequest,
 } from '@/api/admin'
 import type { Teacher, Student, AcademicModule, Filiere } from '@/types'
+import { colors } from '@mui/material'
 
 const DEPT_COLORS: Record<string, string> = {
   'Génie Informatique': '#3b82f6',
@@ -44,6 +38,21 @@ const emptyStudent = (): CreateStudentRequest => ({
   nom: '', prenom: '', email: '', cne: '', filiereId: '',
 })
 
+// ─── Custom Tooltip for charts ────────────────────────────────────────────────
+function CustomTooltip({ active, payload, label }: any) {
+  if (!active || !payload?.length) return null
+  return (
+    <div className="chart-tooltip">
+      <p className="chart-tooltip-label">{label}</p>
+      {payload.map((entry: any, i: number) => (
+        <p key={i} style={{ color: entry.color || entry.payload.fill }} className="chart-tooltip-value">
+          {entry.name}: <strong>{entry.value}</strong>
+        </p>
+      ))}
+    </div>
+  )
+}
+
 export default function AdminDashboardPage() {
   const queryClient = useQueryClient()
   const [currentTab, setCurrentTab] = useState(0)
@@ -64,9 +73,11 @@ export default function AdminDashboardPage() {
     open: boolean; type: EntityType; id: string; name: string
   }>({ open: false, type: 'teacher', id: '', name: '' })
 
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' as 'success' | 'error' })
-  const showSnack = (message: string, severity: 'success' | 'error' = 'success') =>
-    setSnackbar({ open: true, message, severity })
+  const [toast, setToast] = useState<{ message: string, type: 'success' | 'error' } | null>(null)
+  const showSnack = (message: string, type: 'success' | 'error' = 'success') => {
+    setToast({ message, type })
+    setTimeout(() => setToast(null), 3000)
+  }
 
   // Queries
   const { data: teachersPage, isLoading: loadingTeachers } = useQuery({
@@ -94,58 +105,55 @@ export default function AdminDashboardPage() {
   const students: Student[] = studentsPage?.content ?? []
   const modules: AcademicModule[] = modulesPage?.content ?? []
 
-  // Mutations — teachers
+  // Mutations
   const createTeacher = useMutation({
     mutationFn: (d: CreateTeacherRequest) => adminApi.createTeacher(d),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'teachers'] }); showSnack('Enseignant ajouté avec succès') },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'teachers'] }); showSnack('Enseignant ajouté') },
     onError: () => showSnack('Erreur lors de la création', 'error'),
   })
   const updateTeacher = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<CreateTeacherRequest> }) => adminApi.updateTeacher(id, data),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'teachers'] }); showSnack('Enseignant modifié') },
-    onError: () => showSnack('Erreur lors de la modification', 'error'),
+    onError: () => showSnack('Erreur de modification', 'error'),
   })
   const deleteTeacher = useMutation({
     mutationFn: (id: string) => adminApi.deleteTeacher(id),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'teachers'] }); showSnack('Enseignant supprimé') },
-    onError: () => showSnack('Erreur lors de la suppression', 'error'),
+    onError: () => showSnack('Erreur de suppression', 'error'),
   })
 
-  // Mutations — modules
   const createModule = useMutation({
     mutationFn: (d: CreateModuleRequest) => adminApi.createModule(d),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'modules'] }); showSnack('Module ajouté avec succès') },
-    onError: () => showSnack('Erreur lors de la création', 'error'),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'modules'] }); showSnack('Module ajouté') },
+    onError: () => showSnack('Erreur de création', 'error'),
   })
   const updateModule = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<CreateModuleRequest> }) => adminApi.updateModule(id, data),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'modules'] }); showSnack('Module modifié') },
-    onError: () => showSnack('Erreur lors de la modification', 'error'),
+    onError: () => showSnack('Erreur de modification', 'error'),
   })
   const deleteModule = useMutation({
     mutationFn: (id: string) => adminApi.deleteModule(id),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'modules'] }); showSnack('Module supprimé') },
-    onError: () => showSnack('Erreur lors de la suppression', 'error'),
+    onError: () => showSnack('Erreur de suppression', 'error'),
   })
 
-  // Mutations — students
   const createStudent = useMutation({
     mutationFn: (d: CreateStudentRequest) => adminApi.createStudent(d),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'students'] }); showSnack('Étudiant ajouté avec succès') },
-    onError: () => showSnack('Erreur lors de la création', 'error'),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'students'] }); showSnack('Étudiant ajouté') },
+    onError: () => showSnack('Erreur de création', 'error'),
   })
   const updateStudent = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<CreateStudentRequest> }) => adminApi.updateStudent(id, data),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'students'] }); showSnack('Étudiant modifié') },
-    onError: () => showSnack('Erreur lors de la modification', 'error'),
+    onError: () => showSnack('Erreur de modification', 'error'),
   })
   const deleteStudent = useMutation({
     mutationFn: (id: string) => adminApi.deleteStudent(id),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'students'] }); showSnack('Étudiant supprimé') },
-    onError: () => showSnack('Erreur lors de la suppression', 'error'),
+    onError: () => showSnack('Erreur de suppression', 'error'),
   })
 
-  // Dialog open handlers
   const openAddDialog = (type: EntityType) => {
     setDialogMode('add'); setDialogType(type); setEditId(null)
     if (type === 'teacher') setTeacherForm(emptyTeacher())
@@ -194,7 +202,6 @@ export default function AdminDashboardPage() {
     setDeleteDialog((d) => ({ ...d, open: false }))
   }
 
-  // Charts data (derived from queries)
   const deptData = Object.entries(
     teachers.reduce<Record<string, number>>((acc, t) => {
       const dept = t.departement || 'Autre'
@@ -208,515 +215,423 @@ export default function AdminDashboardPage() {
     students: students.filter((s) => s.filiere?.id === f.id).length,
   }))
 
+  const globalStats = [
+    { label: 'Enseignants', value: stats?.totalEnseignants ?? teachers.length, icon: GraduationCap, color: '#8b5cf6', bg: '#ede9fe' },
+    { label: 'Modules', value: stats?.totalModules ?? modules.length, icon: BookOpen, color: '#3b82f6', bg: '#dbeafe' },
+    { label: 'Étudiants', value: stats?.totalEtudiants ?? students.length, icon: Users, color: '#10b981', bg: '#d1fae5' },
+    { label: 'Taux Moyen', value: stats ? `${Math.round(stats.tauxPresenceMoyen)}%` : '—', icon: BarChart3, color: '#f59e0b', bg: '#fef3c7' },
+  ]
+
+  const today = new Date().toLocaleDateString('fr-FR', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+  })
+
   return (
-    <div>
-      {/* Header Banner */}
-      <div style={{ background: 'linear-gradient(135deg, #3b0764 0%, #4c1d95 60%, #6d28d9 100%)', padding: '24px 24px 36px' }}>
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: 'rgba(255,255,255,0.15)' }}>
-              <Shield className="w-6 h-6 text-white" />
-            </div>
-            <div className="text-white">
-              <Typography variant="h5" style={{ fontWeight: 700 }}>Tableau de Bord Administrateur</Typography>
-              <Typography variant="body2" style={{ opacity: 0.7 }}>Gestion complète de la faculté</Typography>
+    <>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+        .db-root { font-family: 'DM Sans', sans-serif; background: #f6f7fb; min-height: 100vh; color: #1a1f36; }
+
+        /* ── Hero Banner (Couleurs Administrateur conservées) ── */
+        .db-hero {
+          background: linear-gradient(135deg, #3b0764 0%, #4c1d95 60%, #6d28d9 100%);
+          padding: 32px 32px 56px; position: relative; overflow: hidden;
+        }
+        .db-hero::before {
+          content: ''; position: absolute; inset: 0;
+          background: radial-gradient(ellipse 60% 80% at 80% 20%, rgba(200,150,12,0.12) 0%, transparent 60%);
+          pointer-events: none;
+        }
+        .db-hero-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 20px; position: relative; z-index: 1; }
+        .db-avatar {
+          width: 88px; height: 88px; border-radius: 50%; border: 3px solid rgba(255,255,255,0.3);
+          background: rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center;
+          color: #fff; box-shadow: 0 8px 32px rgba(0,0,0,0.25); flex-shrink: 0;
+        }
+        .db-hero-name { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 700; color: #fff; margin: 0; }
+        .db-hero-sub { font-size: 0.875rem; color: rgba(255,255,255,0.65); margin: 2px 0 0; font-weight: 400; }
+        .db-hero-date { font-size: 0.78rem; color: rgba(255,255,255,0.45); display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+
+        .db-content { max-width: 1200px; margin: -28px auto 0; padding: 0 24px 48px; position: relative; z-index: 2; }
+
+        /* ── Stats Grid ── */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+        @media (max-width: 900px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 480px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
+        .stat-card {
+          background: #fff; border-radius: 16px; padding: 20px; border: 1px solid rgba(0,0,0,0.05);
+          box-shadow: 0 2px 12px rgba(0,0,0,0.04); display: flex; align-items: center; justify-content: space-between;
+          transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+        .stat-label { font-size: 0.75rem; font-weight: 500; color: #6b7280; letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 4px; }
+        .stat-value { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; line-height: 1; }
+        .stat-icon-wrap { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+        /* ── Charts Row ── */
+        .charts-row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 20px; margin-bottom: 24px; }
+        @media (max-width: 1024px) { .charts-row { grid-template-columns: 1fr; } }
+        .card { background: #fff; border-radius: 16px; border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 2px 12px rgba(0,0,0,0.04); padding: 24px; }
+        .card-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: #4c1d95; margin: 0 0 20px; display: flex; align-items: center; gap: 8px; }
+
+        /* chart tooltip */
+        .chart-tooltip { background: #1a1f36; border-radius: 10px; padding: 10px 14px; font-size: 0.8rem; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+        .chart-tooltip-label { color: rgba(255,255,255,0.6); margin-bottom: 4px; font-size: 0.75rem; }
+        .chart-tooltip-value { margin: 2px 0; }
+
+        /* ── Tabs & Filter Bar ── */
+        .db-tabs { display: flex; gap: 8px; border-bottom: 1px solid #e5e7eb; margin-bottom: 20px; }
+        .db-tab {
+          padding: 10px 16px; font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 0.85rem; color: #6b7280;
+          border: none; background: transparent; border-bottom: 2px solid transparent; cursor: pointer; transition: all 0.2s;
+          display: flex; align-items: center; gap: 8px; margin-bottom: -1px;
+        }
+        .db-tab:hover { color: #4c1d95; }
+        .db-tab.active { color: #4c1d95; border-bottom-color: #4c1d95; }
+        
+        .action-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+        .search-wrap { position: relative; flex: 1; max-width: 320px; }
+        .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #9ca3af; }
+        .search-input {
+          width: 100%; padding: 10px 14px 10px 38px; border: 1px solid #e5e7eb; border-radius: 8px;
+          font-family: 'DM Sans', sans-serif; font-size: 0.85rem; outline: none; transition: border 0.2s;
+        }
+        .search-input:focus { border-color: #4c1d95; }
+
+        /* ── Table ── */
+        .db-table { width: 100%; border-collapse: collapse; }
+        .db-table th { text-align: left; font-size: 0.72rem; font-weight: 600; color: #9ca3af; letter-spacing: 0.06em; text-transform: uppercase; padding: 0 16px 12px; border-bottom: 1px solid #f0f0f4; }
+        .db-table td { padding: 14px 16px; border-bottom: 1px solid #f6f7fb; vertical-align: middle; font-size: 0.875rem; }
+        .db-table tr:hover td { background: #fafbff; }
+        .cell-bold { font-weight: 600; color: #1a1f36; }
+        .chip { display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
+
+        /* ── Action Buttons ── */
+        .btn {
+          display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.8rem; font-weight: 600; font-family: 'DM Sans', sans-serif;
+          padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+        }
+        .btn-primary { background: #4c1d95; color: #fff; }
+        .btn-primary:hover { background: #3b0764; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(76,29,149,0.25); }
+        .btn-danger { background: #ef4444; color: #fff; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-ghost { background: transparent; color: #6b7280; border: 1px solid #e5e7eb; }
+        .btn-ghost:hover { background: #f9fafb; border-color: #d1d5db; }
+        .icon-btn { background: transparent; border: none; cursor: pointer; padding: 6px; border-radius: 6px; color: #6b7280; transition: 0.2s; }
+        .icon-btn.edit:hover { background: #dbeafe; color: #3b82f6; }
+        .icon-btn.delete:hover { background: #fee2e2; color: #ef4444; }
+
+        /* ── Modal Overlay ── */
+        .modal-overlay {
+          position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 9999;
+          display: flex; align-items: center; justify-content: center; padding: 20px;
+          animation: fade-in 0.2s ease;
+        }
+        .modal {
+          background: #fff; border-radius: 16px; width: 100%; max-width: 500px;
+          box-shadow: 0 10px 40px rgba(0,0,0,0.2); overflow: hidden;
+        }
+        .modal-header { padding: 20px 24px; border-bottom: 1px solid #f0f0f4; font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: #4c1d95; display: flex; justify-content: space-between; align-items: center; }
+        .modal-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; max-height: 70vh; overflow-y: auto; }
+        .modal-footer { padding: 16px 24px; border-top: 1px solid #f0f0f4; background: #f9fafb; display: flex; justify-content: flex-end; gap: 12px; }
+        
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-row { display: flex; gap: 12px; }
+        .form-row > * { flex: 1; }
+        .form-label { font-size: 0.8rem; font-weight: 600; color: #374151; }
+        .form-input { width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 0.875rem; outline: none; }
+        .form-input:focus { border-color: #4c1d95; }
+
+        /* Toast */
+        .toast {
+          position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+          background: #1a1f36; color: #fff; font-size: 0.85rem;
+          padding: 12px 24px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+          display: flex; align-items: center; gap: 8px; animation: toast-in 0.3s ease; z-index: 9999;
+        }
+        .toast.error { background: #ef4444; }
+        @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes toast-in { from { opacity: 0; transform: translateX(-50%) translateY(12px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+      `}</style>
+
+      <div className="db-root">
+        {/* ── Hero ── */}
+        <div className="db-hero">
+          <div className="db-hero-inner">
+            <div className="db-avatar"><Shield size={40} /></div>
+            <div>
+              <h1 className="db-hero-name">Tableau de Bord Administrateur</h1>
+              <p className="db-hero-sub">Gestion complète de la faculté</p>
+              <div className="db-hero-date"><CheckCircle2 size={13} /> Panel administrateur actif · {today}</div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 -mt-4 pb-8">
-        {/* Stats Cards */}
-        <Grid container spacing={2} className="mb-4">
-          {[
-            { label: 'Enseignants', value: stats?.totalEnseignants ?? teachers.length, icon: <GraduationCap className="w-7 h-7" />, color: '#8b5cf6', bg: '#ede9fe' },
-            { label: 'Modules', value: stats?.totalModules ?? modules.length, icon: <BookOpen className="w-7 h-7" />, color: '#3b82f6', bg: '#dbeafe' },
-            { label: 'Étudiants', value: stats?.totalEtudiants ?? students.length, icon: <Users className="w-7 h-7" />, color: '#10b981', bg: '#d1fae5' },
-            {
-              label: 'Taux Moyen',
-              value: stats ? `${Math.round(stats.tauxPresenceMoyen)}%` : '—',
-              icon: <BarChart3 className="w-7 h-7" />,
-              color: '#f59e0b', bg: '#fef3c7'
-            },
-          ].map((stat, i) => (
-            <Grid item xs={6} sm={3} key={i}>
-              <Card style={{ borderRadius: '16px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
-                <CardContent style={{ padding: '16px' }}>
-                  <Box className="flex items-center justify-between">
-                    <div>
-                      <Typography variant="caption" style={{ color: '#6b7280' }}>{stat.label}</Typography>
-                      <Typography variant="h4" style={{ fontWeight: 800, color: stat.color, lineHeight: 1.2 }}>
-                        {stat.value}
-                      </Typography>
-                    </div>
-                    <div className="rounded-full flex items-center justify-center" style={{ width: 48, height: 48, background: stat.bg, color: stat.color }}>
-                      {stat.icon}
-                    </div>
-                  </Box>
-                </CardContent>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
-
-        {/* Charts */}
-        <Grid container spacing={3} className="mb-4">
-          <Grid item xs={12} md={5}>
-            <Card style={{ borderRadius: '16px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
-              <CardContent>
-                <Typography variant="h6" style={{ fontWeight: 700, color: '#4c1d95', marginBottom: 16 }}>
-                  Répartition par Département
-                </Typography>
-                {deptData.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={240}>
-                    <PieChart>
-                      <Pie
-                        data={deptData} cx="50%" cy="50%"
-                        innerRadius={55} outerRadius={90} dataKey="value"
-                        label={({ name, value }) => `${name} (${value})`}
-                      >
-                        {deptData.map((entry, i) => (
-                          <Cell key={i} fill={entry.color} />
-                        ))}
-                      </Pie>
-                      <ReTooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="flex items-center justify-center h-60 text-gray-400 text-sm">
-                    Données à charger
+        <div className="db-content">
+          {/* ── Stats ── */}
+          <div className="stats-grid">
+            {globalStats.map((stat, i) => {
+              const Icon = stat.icon
+              return (
+                <div className="stat-card" key={i}>
+                  <div>
+                    <p className="stat-label">{stat.label}</p>
+                    <p className="stat-value" style={{ color: stat.color }}>{stat.value}</p>
                   </div>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
-          <Grid item xs={12} md={7}>
-            <Card style={{ borderRadius: '16px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
-              <CardContent>
-                <Typography variant="h6" style={{ fontWeight: 700, color: '#4c1d95', marginBottom: 16 }}>
-                  Étudiants par Filière
-                </Typography>
-                {filiereStats.length > 0 ? (
-                  <ResponsiveContainer width="100%" height={240}>
-                    <BarChart data={filiereStats}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                      <XAxis dataKey="filiere" />
-                      <YAxis />
-                      <ReTooltip />
-                      <Legend />
-                      <Bar dataKey="students" fill="#8b5cf6" name="Étudiants" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="flex items-center justify-center h-60 text-gray-400 text-sm">
-                    Données à charger
+                  <div className="stat-icon-wrap" style={{ background: stat.bg }}>
+                    <Icon size={22} color={stat.color} />
                   </div>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
+                </div>
+              )
+            })}
+          </div>
 
-        {/* CRUD Tables */}
-        <Card style={{ borderRadius: '16px', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}>
-          <CardContent>
-            <Tabs
-              value={currentTab}
-              onChange={(_, v) => setCurrentTab(v)}
-              sx={{
-                '& .MuiTabs-indicator': { background: '#4c1d95' },
-                '& .Mui-selected': { color: '#4c1d95 !important' },
-              }}
-            >
-              <Tab icon={<GraduationCap className="w-4 h-4" />} iconPosition="start" label={`Enseignants (${teachers.length})`} />
-              <Tab icon={<BookOpen className="w-4 h-4" />} iconPosition="start" label={`Modules (${modules.length})`} />
-              <Tab icon={<Users className="w-4 h-4" />} iconPosition="start" label={`Étudiants (${students.length})`} />
-            </Tabs>
+          {/* ── Charts ── */}
+          <div className="charts-row">
+            <div className="card">
+              <p className="card-title">Répartition par Département</p>
+              {deptData.length > 0 ? (
+                <ResponsiveContainer width="100%" height={240}>
+                  <PieChart>
+                    <Pie data={deptData} cx="50%" cy="50%" innerRadius={60} outerRadius={85} dataKey="value" paddingAngle={2}>
+                      {deptData.map((entry, i) => <Cell key={i} fill={entry.color} />)}
+                    </Pie>
+                    <ReTooltip content={<CustomTooltip />} />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : <div style={{ textAlign: 'center', color: '#9ca3af', padding: '40px 0' }}>Aucune donnée</div>}
+            </div>
+            
+            <div className="card">
+              <p className="card-title">Étudiants par Filière</p>
+              {filiereStats.length > 0 ? (
+                <ResponsiveContainer width="100%" height={240}>
+                  <BarChart data={filiereStats} barCategoryGap="30%">
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f4" vertical={false} />
+                    <XAxis dataKey="filiere" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9ca3af' }} />
+                    <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9ca3af' }} />
+                    <ReTooltip content={<CustomTooltip />} />
+                    <Bar dataKey="students" fill="#4c1d95" name="Étudiants" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : <div style={{ textAlign: 'center', color: '#9ca3af', padding: '40px 0' }}>Aucune donnée</div>}
+            </div>
+          </div>
+
+          {/* ── CRUD Table Section ── */}
+          <div className="card">
+            <div className="db-tabs">
+              <button className={`db-tab ${currentTab === 0 ? 'active' : ''}`} onClick={() => setCurrentTab(0)}>
+                <GraduationCap size={16} /> Enseignants ({teachers.length})
+              </button>
+              <button className={`db-tab ${currentTab === 1 ? 'active' : ''}`} onClick={() => setCurrentTab(1)}>
+                <BookOpen size={16} /> Modules ({modules.length})
+              </button>
+              <button className={`db-tab ${currentTab === 2 ? 'active' : ''}`} onClick={() => setCurrentTab(2)}>
+                <Users size={16} /> Étudiants ({students.length})
+              </button>
+            </div>
 
             {/* ENSEIGNANTS */}
             {currentTab === 0 && (
-              <Box className="mt-4">
-                <Box className="flex flex-col sm:flex-row gap-3 justify-between mb-4">
-                  <TextField
-                    size="small" placeholder="Rechercher un enseignant..."
-                    value={searchTeacher} onChange={(e) => setSearchTeacher(e.target.value)}
-                    InputProps={{ startAdornment: <InputAdornment position="start"><Search className="w-4 h-4 text-gray-400" /></InputAdornment> }}
-                    style={{ flex: 1, maxWidth: 320 }}
-                  />
-                  <Button
-                    variant="contained" startIcon={<Plus className="w-4 h-4" />}
-                    onClick={() => openAddDialog('teacher')}
-                    style={{ background: '#4c1d95', borderRadius: '8px' }}
-                  >
-                    Ajouter Enseignant
-                  </Button>
-                </Box>
-                {loadingTeachers ? (
-                  <div className="flex justify-center py-8"><CircularProgress style={{ color: '#4c1d95' }} /></div>
-                ) : (
-                  <TableContainer component={Paper} elevation={0} style={{ borderRadius: '12px', border: '1px solid #e5e7eb' }}>
-                    <Table>
-                      <TableHead>
-                        <TableRow style={{ background: '#f8fafc' }}>
-                          <TableCell style={{ fontWeight: 700 }}>Nom</TableCell>
-                          <TableCell style={{ fontWeight: 700 }}>Email</TableCell>
-                          <TableCell style={{ fontWeight: 700 }} className="hidden md:table-cell">Département</TableCell>
-                          <TableCell style={{ fontWeight: 700 }} className="hidden sm:table-cell">Grade</TableCell>
-                          <TableCell style={{ fontWeight: 700 }}>Actions</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {teachers.map((t) => (
-                          <TableRow key={t.id} hover>
-                            <TableCell>
-                              <Box className="flex items-center gap-2">
-                                <Avatar style={{ width: 32, height: 32, background: '#ede9fe', color: '#4c1d95', fontSize: '0.75rem' }}>
-                                  {`${t.prenom[0]}${t.nom[0]}`}
-                                </Avatar>
-                                <span style={{ fontWeight: 600 }}>{t.prenom} {t.nom}</span>
-                              </Box>
-                            </TableCell>
-                            <TableCell style={{ color: '#6b7280', fontSize: '0.85rem' }}>{t.email}</TableCell>
-                            <TableCell className="hidden md:table-cell">
-                              <Chip label={t.departement || '—'} size="small" style={{ background: '#dbeafe', color: '#1e40af', fontSize: '0.75rem' }} />
-                            </TableCell>
-                            <TableCell className="hidden sm:table-cell" style={{ fontSize: '0.8rem', color: '#6b7280' }}>
-                              {t.grade || '—'}
-                            </TableCell>
-                            <TableCell>
-                              <Tooltip title="Modifier">
-                                <IconButton size="small" onClick={() => openEditTeacher(t)} style={{ color: '#3b82f6' }}>
-                                  <Edit className="w-4 h-4" />
-                                </IconButton>
-                              </Tooltip>
-                              <Tooltip title="Supprimer">
-                                <IconButton
-                                  size="small"
-                                  onClick={() => setDeleteDialog({ open: true, type: 'teacher', id: t.id, name: `${t.prenom} ${t.nom}` })}
-                                  style={{ color: '#ef4444' }}
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </IconButton>
-                              </Tooltip>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                        {teachers.length === 0 && (
-                          <TableRow>
-                            <TableCell colSpan={5} align="center" style={{ color: '#9ca3af', padding: '32px' }}>
-                              Aucun enseignant trouvé
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-                )}
-              </Box>
+              <div>
+                <div className="action-bar">
+                  <div className="search-wrap">
+                    <Search className="search-icon" size={16} />
+                    <input className="search-input" placeholder="Rechercher un enseignant..." value={searchTeacher} onChange={(e) => setSearchTeacher(e.target.value)} />
+                  </div>
+                  <button className="btn btn-primary" onClick={() => openAddDialog('teacher')}><Plus size={16} /> Ajouter Enseignant</button>
+                </div>
+                <table className="db-table">
+                  <thead>
+                    <tr><th>Nom complet</th><th>Email</th><th>Département</th><th>Grade</th><th>Actions</th></tr>
+                  </thead>
+                  <tbody>
+                    {teachers.map((t) => (
+                      <tr key={t.id}>
+                        <td className="cell-bold">{t.prenom} {t.nom}</td>
+                        <td style={{ color: '#6b7280' }}>{t.email}</td>
+                        <td><span className="chip" style={{ background: '#dbeafe', color: '#1e40af' }}>{t.departement || '—'}</span></td>
+                        <td style={{ color: '#6b7280' }}>{t.grade || '—'}</td>
+                        <td>
+                          <button className="icon-btn edit" onClick={() => openEditTeacher(t)}><Edit size={16} /></button>
+                          <button className="icon-btn delete" onClick={() => setDeleteDialog({ open: true, type: 'teacher', id: t.id, name: `${t.prenom} ${t.nom}` })}><Trash2 size={16} /></button>
+                        </td>
+                      </tr>
+                    ))}
+                    {teachers.length === 0 && <tr><td colSpan={5} style={{ textAlign: 'center', padding: '30px', color: '#9ca3af' }}>Aucun enseignant trouvé</td></tr>}
+                  </tbody>
+                </table>
+              </div>
             )}
 
             {/* MODULES */}
             {currentTab === 1 && (
-              <Box className="mt-4">
-                <Box className="flex flex-col sm:flex-row gap-3 justify-between mb-4">
-                  <TextField
-                    size="small" placeholder="Rechercher un module..."
-                    value={searchModule} onChange={(e) => setSearchModule(e.target.value)}
-                    InputProps={{ startAdornment: <InputAdornment position="start"><Search className="w-4 h-4 text-gray-400" /></InputAdornment> }}
-                    style={{ flex: 1, maxWidth: 320 }}
-                  />
-                  <Button
-                    variant="contained" startIcon={<Plus className="w-4 h-4" />}
-                    onClick={() => openAddDialog('module')}
-                    style={{ background: '#4c1d95', borderRadius: '8px' }}
-                  >
-                    Ajouter Module
-                  </Button>
-                </Box>
-                {loadingModules ? (
-                  <div className="flex justify-center py-8"><CircularProgress style={{ color: '#4c1d95' }} /></div>
-                ) : (
-                  <TableContainer component={Paper} elevation={0} style={{ borderRadius: '12px', border: '1px solid #e5e7eb' }}>
-                    <Table>
-                      <TableHead>
-                        <TableRow style={{ background: '#f8fafc' }}>
-                          <TableCell style={{ fontWeight: 700 }}>Code</TableCell>
-                          <TableCell style={{ fontWeight: 700 }}>Nom</TableCell>
-                          <TableCell style={{ fontWeight: 700 }} className="hidden md:table-cell">Enseignant</TableCell>
-                          <TableCell style={{ fontWeight: 700 }} className="hidden sm:table-cell">Filière</TableCell>
-                          <TableCell style={{ fontWeight: 700 }} className="hidden md:table-cell">Heures</TableCell>
-                          <TableCell style={{ fontWeight: 700 }}>Actions</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {modules.map((m) => (
-                          <TableRow key={m.id} hover>
-                            <TableCell>
-                              <span className="font-mono text-xs px-2 py-1 rounded" style={{ background: '#f0f9ff', color: '#0369a1' }}>
-                                {m.code}
-                              </span>
-                            </TableCell>
-                            <TableCell style={{ fontWeight: 600 }}>{m.nom}</TableCell>
-                            <TableCell className="hidden md:table-cell" style={{ fontSize: '0.85rem', color: '#6b7280' }}>
-                              {m.enseignant ? `${m.enseignant.prenom} ${m.enseignant.nom}` : '—'}
-                            </TableCell>
-                            <TableCell className="hidden sm:table-cell">
-                              <Chip label={m.filiere.code} size="small" style={{ background: '#fef3c7', color: '#92400e', fontSize: '0.75rem' }} />
-                            </TableCell>
-                            <TableCell className="hidden md:table-cell">{m.volumeHoraire}h</TableCell>
-                            <TableCell>
-                              <Tooltip title="Modifier">
-                                <IconButton size="small" onClick={() => openEditModule(m)} style={{ color: '#3b82f6' }}>
-                                  <Edit className="w-4 h-4" />
-                                </IconButton>
-                              </Tooltip>
-                              <Tooltip title="Supprimer">
-                                <IconButton
-                                  size="small"
-                                  onClick={() => setDeleteDialog({ open: true, type: 'module', id: m.id, name: m.nom })}
-                                  style={{ color: '#ef4444' }}
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </IconButton>
-                              </Tooltip>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                        {modules.length === 0 && (
-                          <TableRow>
-                            <TableCell colSpan={6} align="center" style={{ color: '#9ca3af', padding: '32px' }}>
-                              Aucun module trouvé
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-                )}
-              </Box>
+              <div>
+                <div className="action-bar">
+                  <div className="search-wrap">
+                    <Search className="search-icon" size={16} />
+                    <input className="search-input" placeholder="Rechercher un module..." value={searchModule} onChange={(e) => setSearchModule(e.target.value)} />
+                  </div>
+                  <button className="btn btn-primary" onClick={() => openAddDialog('module')}><Plus size={16} /> Ajouter Module</button>
+                </div>
+                <table className="db-table">
+                  <thead>
+                    <tr><th>Code</th><th>Nom</th><th>Enseignant</th><th>Filière</th><th>Heures</th><th>Actions</th></tr>
+                  </thead>
+                  <tbody>
+                    {modules.map((m) => (
+                      <tr key={m.id}>
+                        <td><span className="chip" style={{ background: '#f0f9ff', color: '#0369a1', fontFamily: 'monospace' }}>{m.code}</span></td>
+                        <td className="cell-bold">{m.nom}</td>
+                        <td style={{ color: '#6b7280' }}>{m.enseignant ? `${m.enseignant.prenom} ${m.enseignant.nom}` : '—'}</td>
+                        <td><span className="chip" style={{ background: '#fef3c7', color: '#92400e' }}>{m.filiere.code}</span></td>
+                        <td>{m.volumeHoraire}h</td>
+                        <td>
+                          <button className="icon-btn edit" onClick={() => openEditModule(m)}><Edit size={16} /></button>
+                          <button className="icon-btn delete" onClick={() => setDeleteDialog({ open: true, type: 'module', id: m.id, name: m.nom })}><Trash2 size={16} /></button>
+                        </td>
+                      </tr>
+                    ))}
+                    {modules.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '30px', color: '#9ca3af' }}>Aucun module trouvé</td></tr>}
+                  </tbody>
+                </table>
+              </div>
             )}
 
             {/* ÉTUDIANTS */}
             {currentTab === 2 && (
-              <Box className="mt-4">
-                <Box className="flex flex-col sm:flex-row gap-3 justify-between mb-4">
-                  <TextField
-                    size="small" placeholder="Rechercher par nom ou CNE..."
-                    value={searchStudent} onChange={(e) => setSearchStudent(e.target.value)}
-                    InputProps={{ startAdornment: <InputAdornment position="start"><Search className="w-4 h-4 text-gray-400" /></InputAdornment> }}
-                    style={{ flex: 1, maxWidth: 320 }}
-                  />
-                  <Button
-                    variant="contained" startIcon={<Plus className="w-4 h-4" />}
-                    onClick={() => openAddDialog('student')}
-                    style={{ background: '#4c1d95', borderRadius: '8px' }}
-                  >
-                    Ajouter Étudiant
-                  </Button>
-                </Box>
-                {loadingStudents ? (
-                  <div className="flex justify-center py-8"><CircularProgress style={{ color: '#4c1d95' }} /></div>
-                ) : (
-                  <TableContainer component={Paper} elevation={0} style={{ borderRadius: '12px', border: '1px solid #e5e7eb' }}>
-                    <Table>
-                      <TableHead>
-                        <TableRow style={{ background: '#f8fafc' }}>
-                          <TableCell style={{ fontWeight: 700 }}>CNE</TableCell>
-                          <TableCell style={{ fontWeight: 700 }}>Nom</TableCell>
-                          <TableCell style={{ fontWeight: 700 }} className="hidden sm:table-cell">Filière</TableCell>
-                          <TableCell style={{ fontWeight: 700 }} className="hidden md:table-cell">Email</TableCell>
-                          <TableCell style={{ fontWeight: 700 }}>Biométrie</TableCell>
-                          <TableCell style={{ fontWeight: 700 }}>Actions</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {students.map((s) => (
-                          <TableRow key={s.id} hover>
-                            <TableCell>
-                              <span className="font-mono text-xs px-2 py-1 rounded" style={{ background: '#f5f3ff', color: '#5b21b6' }}>
-                                {s.cne}
-                              </span>
-                            </TableCell>
-                            <TableCell>
-                              <Box className="flex items-center gap-2">
-                                <Avatar style={{ width: 32, height: 32, background: '#d1fae5', color: '#065f46', fontSize: '0.75rem' }}>
-                                  {`${s.prenom[0]}${s.nom[0]}`}
-                                </Avatar>
-                                <span style={{ fontWeight: 600 }}>{s.prenom} {s.nom}</span>
-                              </Box>
-                            </TableCell>
-                            <TableCell className="hidden sm:table-cell">
-                              <Chip label={s.filiere?.code || '—'} size="small" style={{ background: '#dcfce7', color: '#15803d', fontSize: '0.75rem' }} />
-                            </TableCell>
-                            <TableCell className="hidden md:table-cell" style={{ fontSize: '0.85rem', color: '#6b7280' }}>
-                              {s.email}
-                            </TableCell>
-                            <TableCell>
-                              {s.biometricEnrolled ? (
-                                <Chip label="Inscrit" size="small" style={{ background: '#d1fae5', color: '#065f46' }} />
-                              ) : (
-                                <Chip label="Non inscrit" size="small" style={{ background: '#fee2e2', color: '#b91c1c' }} icon={<AlertTriangle className="w-3 h-3" />} />
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              <Tooltip title="Modifier">
-                                <IconButton size="small" onClick={() => openEditStudent(s)} style={{ color: '#3b82f6' }}>
-                                  <Edit className="w-4 h-4" />
-                                </IconButton>
-                              </Tooltip>
-                              <Tooltip title="Supprimer">
-                                <IconButton
-                                  size="small"
-                                  onClick={() => setDeleteDialog({ open: true, type: 'student', id: s.id, name: `${s.prenom} ${s.nom}` })}
-                                  style={{ color: '#ef4444' }}
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </IconButton>
-                              </Tooltip>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                        {students.length === 0 && (
-                          <TableRow>
-                            <TableCell colSpan={6} align="center" style={{ color: '#9ca3af', padding: '32px' }}>
-                              Aucun étudiant trouvé
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
+              <div>
+                <div className="action-bar">
+                  <div className="search-wrap">
+                    <Search className="search-icon" size={16} />
+                    <input className="search-input" placeholder="Rechercher par nom ou CNE..." value={searchStudent} onChange={(e) => setSearchStudent(e.target.value)} />
+                  </div>
+                  <button className="btn btn-primary" onClick={() => openAddDialog('student')}><Plus size={16} /> Ajouter Étudiant</button>
+                </div>
+                <table className="db-table">
+                  <thead>
+                    <tr><th>CNE</th><th>Nom complet</th><th>Filière</th><th>Email</th><th>Biométrie</th><th>Actions</th></tr>
+                  </thead>
+                  <tbody>
+                    {students.map((s) => (
+                      <tr key={s.id}>
+                        <td><span className="chip" style={{ background: '#f5f3ff', color: '#5b21b6', fontFamily: 'monospace' }}>{s.cne}</span></td>
+                        <td className="cell-bold">{s.prenom} {s.nom}</td>
+                        <td><span className="chip" style={{ background: '#dcfce7', color: '#15803d' }}>{s.filiere?.code || '—'}</span></td>
+                        <td style={{ color: '#6b7280' }}>{s.email}</td>
+                        <td>
+                          {s.biometricEnrolled 
+                            ? <span className="chip" style={{ background: '#d1fae5', color: '#065f46' }}>Inscrit</span>
+                            : <span className="chip" style={{ background: '#fee2e2', color: '#b91c1c' }}>Non inscrit</span>
+                          }
+                        </td>
+                        <td>
+                          <button className="icon-btn edit" onClick={() => openEditStudent(s)}><Edit size={16} /></button>
+                          <button className="icon-btn delete" onClick={() => setDeleteDialog({ open: true, type: 'student', id: s.id, name: `${s.prenom} ${s.nom}` })}><Trash2 size={16} /></button>
+                        </td>
+                      </tr>
+                    ))}
+                    {students.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '30px', color: '#9ca3af' }}>Aucun étudiant trouvé</td></tr>}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* ── Add/Edit Modal ── */}
+        {dialogOpen && (
+          <div className="modal-overlay" onClick={() => setDialogOpen(false)}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+              <div className="modal-header">
+                {dialogMode === 'add' ? 'Ajouter' : 'Modifier'} {dialogType === 'teacher' ? 'un Enseignant' : dialogType === 'module' ? 'un Module' : 'un Étudiant'}
+                <button className="icon-btn" onClick={() => setDialogOpen(false)}><X size={20} /></button>
+              </div>
+              <div className="modal-body">
+                {dialogType === 'teacher' && (
+                  <>
+                    <div className="form-row">
+                      <div className="form-group"><label className="form-label">Prénom *</label><input className="form-input" value={teacherForm.prenom} onChange={(e) => setTeacherForm((f) => ({ ...f, prenom: e.target.value }))} /></div>
+                      <div className="form-group"><label className="form-label">Nom *</label><input className="form-input" value={teacherForm.nom} onChange={(e) => setTeacherForm((f) => ({ ...f, nom: e.target.value }))} /></div>
+                    </div>
+                    <div className="form-group"><label className="form-label">Email *</label><input type="email" className="form-input" value={teacherForm.email} onChange={(e) => setTeacherForm((f) => ({ ...f, email: e.target.value }))} /></div>
+                    <div className="form-group"><label className="form-label">Département</label><input className="form-input" value={teacherForm.departement} onChange={(e) => setTeacherForm((f) => ({ ...f, departement: e.target.value }))} /></div>
+                    <div className="form-group"><label className="form-label">Grade</label><input className="form-input" value={teacherForm.grade} onChange={(e) => setTeacherForm((f) => ({ ...f, grade: e.target.value }))} /></div>
+                  </>
                 )}
-              </Box>
-            )}
-          </CardContent>
-        </Card>
+                {dialogType === 'module' && (
+                  <>
+                    <div className="form-group"><label className="form-label">Code *</label><input className="form-input" value={moduleForm.code} onChange={(e) => setModuleForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))} /></div>
+                    <div className="form-group"><label className="form-label">Nom *</label><input className="form-input" value={moduleForm.nom} onChange={(e) => setModuleForm((f) => ({ ...f, nom: e.target.value }))} /></div>
+                    <div className="form-group"><label className="form-label">Volume horaire (h)</label><input type="number" className="form-input" value={moduleForm.volumeHoraire} onChange={(e) => setModuleForm((f) => ({ ...f, volumeHoraire: parseInt(e.target.value) || 0 }))} /></div>
+                    <div className="form-group">
+                      <label className="form-label">Filière</label>
+                      <select className="form-input" value={moduleForm.filiereId} onChange={(e) => setModuleForm((f) => ({ ...f, filiereId: e.target.value }))}>
+                        <option value="" disabled>Sélectionner une filière</option>
+                        {filieres.map((f) => <option key={f.id} value={f.id}>{f.code} — {f.nom}</option>)}
+                      </select>
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Enseignant</label>
+                      <select className="form-input" value={moduleForm.enseignantId} onChange={(e) => setModuleForm((f) => ({ ...f, enseignantId: e.target.value }))}>
+                        <option value="">Aucun</option>
+                        {teachers.map((t) => <option key={t.id} value={t.id}>{t.prenom} {t.nom}</option>)}
+                      </select>
+                    </div>
+                  </>
+                )}
+                {dialogType === 'student' && (
+                  <>
+                    <div className="form-row">
+                      <div className="form-group"><label className="form-label">Prénom *</label><input className="form-input" value={studentForm.prenom} onChange={(e) => setStudentForm((f) => ({ ...f, prenom: e.target.value }))} /></div>
+                      <div className="form-group"><label className="form-label">Nom *</label><input className="form-input" value={studentForm.nom} onChange={(e) => setStudentForm((f) => ({ ...f, nom: e.target.value }))} /></div>
+                    </div>
+                    <div className="form-group"><label className="form-label">CNE *</label><input className="form-input" value={studentForm.cne} onChange={(e) => setStudentForm((f) => ({ ...f, cne: e.target.value }))} /></div>
+                    <div className="form-group"><label className="form-label">Email</label><input type="email" className="form-input" value={studentForm.email} onChange={(e) => setStudentForm((f) => ({ ...f, email: e.target.value }))} /></div>
+                    <div className="form-group">
+                      <label className="form-label">Filière</label>
+                      <select className="form-input" value={studentForm.filiereId} onChange={(e) => setStudentForm((f) => ({ ...f, filiereId: e.target.value }))}>
+                        <option value="" disabled>Sélectionner une filière</option>
+                        {filieres.map((f) => <option key={f.id} value={f.id}>{f.code} — {f.nom}</option>)}
+                      </select>
+                    </div>
+                  </>
+                )}
+              </div>
+              <div className="modal-footer">
+                <button className="btn btn-ghost" onClick={() => setDialogOpen(false)}>Annuler</button>
+                <button className="btn btn-primary" onClick={handleSave}>
+                  {dialogMode === 'add' ? <><Plus size={14}/> Ajouter</> : <><CheckCircle2 size={14}/> Enregistrer</>}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── Delete Confirmation Modal ── */}
+        {deleteDialog.open && (
+          <div className="modal-overlay" onClick={() => setDeleteDialog(d => ({ ...d, open: false }))}>
+            <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '400px' }}>
+              <div className="modal-header" style={{ color: '#b91c1c' }}><div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><AlertTriangle size={20} /> Suppression</div></div>
+              <div className="modal-body">Êtes-vous sûr de vouloir supprimer <strong>{deleteDialog.name}</strong> ? Cette action est irréversible.</div>
+              <div className="modal-footer">
+                <button className="btn btn-ghost" onClick={() => setDeleteDialog(d => ({ ...d, open: false }))}>Annuler</button>
+                <button className="btn btn-danger" onClick={handleConfirmDelete}><Trash2 size={14} /> Supprimer</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ── Toast ── */}
+        {toast && (
+          <div className={`toast ${toast.type}`}>
+            {toast.type === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+            {toast.message}
+          </div>
+        )}
       </div>
-
-      {/* Add / Edit Dialog */}
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle style={{ borderBottom: '1px solid #e5e7eb', fontWeight: 700, color: '#4c1d95' }}>
-          {dialogMode === 'add' ? 'Ajouter' : 'Modifier'}{' '}
-          {dialogType === 'teacher' ? 'un Enseignant' : dialogType === 'module' ? 'un Module' : 'un Étudiant'}
-        </DialogTitle>
-        <DialogContent>
-          <Box className="space-y-4 mt-4">
-            {dialogType === 'teacher' && (
-              <>
-                <Box className="flex gap-3">
-                  <TextField fullWidth label="Prénom *" value={teacherForm.prenom}
-                    onChange={(e) => setTeacherForm((f) => ({ ...f, prenom: e.target.value }))} />
-                  <TextField fullWidth label="Nom *" value={teacherForm.nom}
-                    onChange={(e) => setTeacherForm((f) => ({ ...f, nom: e.target.value }))} />
-                </Box>
-                <TextField fullWidth label="Email *" type="email" value={teacherForm.email}
-                  onChange={(e) => setTeacherForm((f) => ({ ...f, email: e.target.value }))} />
-                <TextField fullWidth label="Département" value={teacherForm.departement}
-                  onChange={(e) => setTeacherForm((f) => ({ ...f, departement: e.target.value }))} />
-                <TextField fullWidth label="Grade" value={teacherForm.grade}
-                  onChange={(e) => setTeacherForm((f) => ({ ...f, grade: e.target.value }))} />
-              </>
-            )}
-            {dialogType === 'module' && (
-              <>
-                <TextField fullWidth label="Code *" value={moduleForm.code}
-                  onChange={(e) => setModuleForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))} />
-                <TextField fullWidth label="Nom *" value={moduleForm.nom}
-                  onChange={(e) => setModuleForm((f) => ({ ...f, nom: e.target.value }))} />
-                <TextField fullWidth label="Volume horaire (h)" type="number" value={moduleForm.volumeHoraire}
-                  onChange={(e) => setModuleForm((f) => ({ ...f, volumeHoraire: parseInt(e.target.value) || 0 }))} />
-                <FormControl fullWidth>
-                  <InputLabel>Filière</InputLabel>
-                  <Select value={moduleForm.filiereId} label="Filière"
-                    onChange={(e) => setModuleForm((f) => ({ ...f, filiereId: e.target.value }))}>
-                    {filieres.map((f) => <MenuItem key={f.id} value={f.id}>{f.code} — {f.nom}</MenuItem>)}
-                  </Select>
-                </FormControl>
-                <FormControl fullWidth>
-                  <InputLabel>Enseignant (optionnel)</InputLabel>
-                  <Select value={moduleForm.enseignantId} label="Enseignant (optionnel)"
-                    onChange={(e) => setModuleForm((f) => ({ ...f, enseignantId: e.target.value }))}>
-                    <MenuItem value=""><em>Aucun</em></MenuItem>
-                    {teachers.map((t) => <MenuItem key={t.id} value={t.id}>{t.prenom} {t.nom}</MenuItem>)}
-                  </Select>
-                </FormControl>
-              </>
-            )}
-            {dialogType === 'student' && (
-              <>
-                <Box className="flex gap-3">
-                  <TextField fullWidth label="Prénom *" value={studentForm.prenom}
-                    onChange={(e) => setStudentForm((f) => ({ ...f, prenom: e.target.value }))} />
-                  <TextField fullWidth label="Nom *" value={studentForm.nom}
-                    onChange={(e) => setStudentForm((f) => ({ ...f, nom: e.target.value }))} />
-                </Box>
-                <TextField fullWidth label="CNE *" value={studentForm.cne}
-                  onChange={(e) => setStudentForm((f) => ({ ...f, cne: e.target.value }))} />
-                <TextField fullWidth label="Email" type="email" value={studentForm.email}
-                  onChange={(e) => setStudentForm((f) => ({ ...f, email: e.target.value }))} />
-                <FormControl fullWidth>
-                  <InputLabel>Filière</InputLabel>
-                  <Select value={studentForm.filiereId} label="Filière"
-                    onChange={(e) => setStudentForm((f) => ({ ...f, filiereId: e.target.value }))}>
-                    {filieres.map((f) => <MenuItem key={f.id} value={f.id}>{f.code} — {f.nom}</MenuItem>)}
-                  </Select>
-                </FormControl>
-              </>
-            )}
-          </Box>
-        </DialogContent>
-        <DialogActions style={{ padding: '16px 24px', borderTop: '1px solid #e5e7eb' }}>
-          <Button onClick={() => setDialogOpen(false)} style={{ color: '#6b7280' }}>Annuler</Button>
-          <Button
-            variant="contained" onClick={handleSave}
-            startIcon={dialogMode === 'add' ? <Plus className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-            style={{ background: '#4c1d95', borderRadius: '8px' }}
-          >
-            {dialogMode === 'add' ? 'Ajouter' : 'Enregistrer'}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Delete Confirmation */}
-      <Dialog open={deleteDialog.open} onClose={() => setDeleteDialog((d) => ({ ...d, open: false }))} maxWidth="xs" fullWidth>
-        <DialogTitle style={{ fontWeight: 700, color: '#b91c1c' }}>
-          <Trash2 className="inline w-5 h-5 mr-2" />
-          Confirmer la suppression
-        </DialogTitle>
-        <DialogContent>
-          <Alert severity="error" style={{ borderRadius: '8px' }}>
-            Êtes-vous sûr de vouloir supprimer <strong>"{deleteDialog.name}"</strong> ?
-            Cette action est irréversible.
-          </Alert>
-        </DialogContent>
-        <DialogActions style={{ padding: '16px 24px' }}>
-          <Button onClick={() => setDeleteDialog((d) => ({ ...d, open: false }))} style={{ color: '#6b7280' }}>
-            Annuler
-          </Button>
-          <Button
-            variant="contained" onClick={handleConfirmDelete}
-            style={{ background: '#ef4444', borderRadius: '8px' }}
-            startIcon={<Trash2 className="w-4 h-4" />}
-          >
-            Supprimer
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={3000}
-        onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-      >
-        <Alert
-          severity={snackbar.severity}
-          onClose={() => setSnackbar((s) => ({ ...s, open: false }))}
-          style={{ borderRadius: '10px' }}
-        >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
-    </div>
+    </>
   )
 }
