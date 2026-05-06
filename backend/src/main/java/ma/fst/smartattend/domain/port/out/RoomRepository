@@ -1,0 +1,25 @@
+package ma.fst.smartattend.domain.port.out;
+
+import ma.fst.smartattend.domain.model.Room;
+import ma.fst.smartattend.domain.model.Sensor;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Repository
+public interface RoomRepository extends JpaRepository<Room, UUID> {
+
+   
+    Optional<Room> findByNom(String nom);
+
+    List<Room> findByBatiment(String batiment);
+
+    Optional<Room> findByCapteur(Sensor capteur);
+
+    List<Room> findByCapaciteGreaterThanEqual(int minCapacite);
+
+    boolean existsByCapteur(Sensor capteur);
+}
