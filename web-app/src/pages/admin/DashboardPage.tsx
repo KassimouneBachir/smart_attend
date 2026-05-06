@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip,
-  Legend, ResponsiveContainer, PieChart, Pie, Cell
+  ResponsiveContainer, PieChart, Pie, Cell
 } from 'recharts'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -15,7 +15,6 @@ import {
   type CreateModuleRequest,
 } from '@/api/admin'
 import type { Teacher, Student, AcademicModule, Filiere } from '@/types'
-import { colors } from '@mui/material'
 
 const DEPT_COLORS: Record<string, string> = {
   'Génie Informatique': '#3b82f6',
@@ -80,15 +79,15 @@ export default function AdminDashboardPage() {
   }
 
   // Queries
-  const { data: teachersPage, isLoading: loadingTeachers } = useQuery({
+  const { data: teachersPage } = useQuery({
     queryKey: ['admin', 'teachers', searchTeacher],
     queryFn: () => adminApi.listTeachers(searchTeacher || undefined),
   })
-  const { data: studentsPage, isLoading: loadingStudents } = useQuery({
+  const { data: studentsPage } = useQuery({
     queryKey: ['admin', 'students', searchStudent],
     queryFn: () => adminApi.listStudents({ search: searchStudent || undefined }),
   })
-  const { data: modulesPage, isLoading: loadingModules } = useQuery({
+  const { data: modulesPage } = useQuery({
     queryKey: ['admin', 'modules', searchModule],
     queryFn: () => adminApi.listModules(searchModule || undefined),
   })

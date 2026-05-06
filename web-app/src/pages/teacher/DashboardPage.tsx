@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import {
-  Users, UserCheck, UserX, AlertTriangle, TrendingUp, Calendar,
+  Users, TrendingUp, Calendar,
   GraduationCap, BookOpen, BarChart3, Play, Eye, CheckCircle2,
-  Radio, ChevronRight, Zap
+  Radio
 } from 'lucide-react'
 import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip, Legend, ResponsiveContainer
+  XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip, ResponsiveContainer
 } from 'recharts'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'

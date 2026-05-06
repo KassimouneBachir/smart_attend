@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   Button, TextField, Card, CardContent, Typography,
-  Box, InputAdornment, IconButton as MuiIconButton, Alert, Divider
+  InputAdornment, IconButton as MuiIconButton, Alert, Divider
 } from '@mui/material'
 import { Eye, EyeOff, GraduationCap, Lock, Mail, BookOpen, Users, Shield } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
