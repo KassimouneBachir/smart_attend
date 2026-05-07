@@ -6,7 +6,9 @@ import DashboardPage from '@/pages/teacher/DashboardPage'
 import SessionLivePage from '@/pages/teacher/SessionLivePage'
 import StatsPage from '@/pages/teacher/StatsPage'
 import AdminDashboardPage from '@/pages/admin/DashboardPage'
-import AdminUsersPage from '@/pages/admin/UsersPage'
+import TeachersPage from '@/pages/admin/TeachersPage'
+import StudentsPage from '@/pages/admin/StudentsPage'
+import ModulesPage from '@/pages/admin/ModulesPage'
 
 function PrivateRoute({ children, roles }: { children: React.ReactNode; roles?: string[] }) {
   const { isAuthenticated, user } = useAuthStore()
@@ -57,22 +59,10 @@ export default function App() {
           />
 
           {/* Admin */}
-          <Route
-            path="admin"
-            element={
-              <PrivateRoute roles={['ADMIN']}>
-                <AdminDashboardPage />
-              </PrivateRoute>
-            }
-          />
-          <Route
-            path="admin/users"
-            element={
-              <PrivateRoute roles={['ADMIN']}>
-                <AdminUsersPage />
-              </PrivateRoute>
-            }
-          />
+          <Route path="admin" element={<PrivateRoute roles={['ADMIN']}><AdminDashboardPage /></PrivateRoute>} />
+          <Route path="admin/enseignants" element={<PrivateRoute roles={['ADMIN']}><TeachersPage /></PrivateRoute>} />
+          <Route path="admin/modules" element={<PrivateRoute roles={['ADMIN']}><ModulesPage /></PrivateRoute>} />
+          <Route path="admin/etudiants" element={<PrivateRoute roles={['ADMIN']}><StudentsPage /></PrivateRoute>} />
         </Route>
       </Routes>
     </BrowserRouter>
