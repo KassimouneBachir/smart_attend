@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, LogOut, Bell, GraduationCap,
-  Users, Menu, X, BookOpen, BarChart3,
+  Users, Menu, X, BookOpen, BarChart3, Calendar,
 } from 'lucide-react'
 import { useAuthStore } from '@/store/auth.store'
 import { authApi } from '@/api/auth'
@@ -10,7 +10,9 @@ import { authApi } from '@/api/auth'
 interface NavItem { label: string; to: string; icon: React.ElementType; end?: boolean }
 
 const TEACHER_NAV: NavItem[] = [
-  { label: 'Tableau de bord', to: '/dashboard', icon: LayoutDashboard },
+  { label: 'Tableau de bord', to: '/dashboard', icon: LayoutDashboard, end: true },
+  { label: 'Mes Modules',     to: '/modules',   icon: BookOpen },
+  { label: 'Mes Séances',     to: '/seances',   icon: Calendar },
 ]
 const ADMIN_NAV: NavItem[] = [
   { label: 'Vue globale',  to: '/admin',             icon: BarChart3,     end: true },

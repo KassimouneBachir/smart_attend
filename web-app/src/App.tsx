@@ -3,6 +3,8 @@ import { useAuthStore } from '@/store/auth.store'
 import AppLayout from '@/components/layout/AppLayout'
 import LoginPage from '@/pages/auth/LoginPage'
 import DashboardPage from '@/pages/teacher/DashboardPage'
+import TeacherModulesPage from '@/pages/teacher/ModulesPage'
+import SessionsPage from '@/pages/teacher/SessionsPage'
 import SessionLivePage from '@/pages/teacher/SessionLivePage'
 import StatsPage from '@/pages/teacher/StatsPage'
 import AdminDashboardPage from '@/pages/admin/DashboardPage'
@@ -38,6 +40,22 @@ export default function App() {
             element={
               <PrivateRoute roles={['ENSEIGNANT', 'ADMIN']}>
                 <DashboardPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="modules"
+            element={
+              <PrivateRoute roles={['ENSEIGNANT', 'ADMIN']}>
+                <TeacherModulesPage />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="seances"
+            element={
+              <PrivateRoute roles={['ENSEIGNANT', 'ADMIN']}>
+                <SessionsPage />
               </PrivateRoute>
             }
           />
