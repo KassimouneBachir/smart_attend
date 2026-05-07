@@ -7,16 +7,16 @@ import {
 import { useAuthStore } from '@/store/auth.store'
 import { authApi } from '@/api/auth'
 
-interface NavItem { label: string; to: string; icon: React.ElementType }
+interface NavItem { label: string; to: string; icon: React.ElementType; end?: boolean }
 
 const TEACHER_NAV: NavItem[] = [
-  { label: 'Tableau de bord', to: '/dashboard',  icon: LayoutDashboard },
+  { label: 'Tableau de bord', to: '/dashboard', icon: LayoutDashboard },
 ]
 const ADMIN_NAV: NavItem[] = [
-  { label: 'Vue globale',   to: '/admin',                icon: BarChart3     },
-  { label: 'Enseignants',   to: '/admin/enseignants',    icon: GraduationCap },
-  { label: 'Modules',       to: '/admin/modules',        icon: BookOpen      },
-  { label: 'Étudiants',     to: '/admin/etudiants',      icon: Users         },
+  { label: 'Vue globale',  to: '/admin',             icon: BarChart3,     end: true },
+  { label: 'Enseignants',  to: '/admin/enseignants', icon: GraduationCap           },
+  { label: 'Modules',      to: '/admin/modules',     icon: BookOpen                },
+  { label: 'Étudiants',    to: '/admin/etudiants',   icon: Users                   },
 ]
 
 export default function AppLayout() {
@@ -64,10 +64,11 @@ export default function AppLayout() {
       {/* Nav */}
       <nav className="sa-nav">
         <p className="sa-nav-section-label">Menu</p>
-        {items.map(({ label, to, icon: Icon }) => (
+        {items.map(({ label, to, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
+            end={end}
             className={({ isActive }) => `sa-nav-item${isActive ? ' active' : ''}`}
             onClick={() => setOpen(false)}
           >
