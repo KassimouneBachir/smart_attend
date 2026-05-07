@@ -229,24 +229,25 @@ export default function AdminDashboardPage() {
     setDeleteDialog((d) => ({ ...d, open: false }))
   }
 
+  // Charts et stats globaux — toujours calculés sur la totalité des données, pas sur la recherche filtrée
   const deptData = Object.entries(
-    teachers.reduce<Record<string, number>>((acc, t) => {
+    MOCK_TEACHERS.reduce<Record<string, number>>((acc, t) => {
       const dept = t.departement || 'Autre'
       acc[dept] = (acc[dept] || 0) + 1
       return acc
     }, {})
   ).map(([name, value]) => ({ name: name.split(' ').slice(-1)[0], value, color: DEPT_COLORS[name] || '#6b7280' }))
 
-  const filiereStats = filieres.slice(0, 5).map((f) => ({
+  const filiereStats = MOCK_FILIERES.slice(0, 5).map((f) => ({
     filiere: f.code,
-    students: students.filter((s) => s.filiere?.id === f.id).length,
+    students: MOCK_ALL_STUDENTS.filter((s) => s.filiere?.id === f.id).length,
   }))
 
   const globalStats = [
-    { label: 'Enseignants', value: stats?.totalEnseignants ?? teachers.length, icon: GraduationCap, color: '#0B1F4B', bg: '#e8edf5' },
-    { label: 'Modules', value: stats?.totalModules ?? modules.length, icon: BookOpen, color: '#3b82f6', bg: '#dbeafe' },
-    { label: 'Étudiants', value: stats?.totalEtudiants ?? students.length, icon: Users, color: '#10b981', bg: '#d1fae5' },
-    { label: 'Taux Moyen', value: stats ? `${Math.round(stats.tauxPresenceMoyen)}%` : '—', icon: BarChart3, color: '#C8960C', bg: '#fdf3d8' },
+    { label: 'Enseignants', value: stats?.totalEnseignants ?? MOCK_ADMIN_STATS.totalEnseignants, icon: GraduationCap, color: '#0B1F4B', bg: '#e8edf5' },
+    { label: 'Modules',     value: stats?.totalModules     ?? MOCK_ADMIN_STATS.totalModules,     icon: BookOpen,     color: '#3b82f6', bg: '#dbeafe' },
+    { label: 'Étudiants',   value: stats?.totalEtudiants   ?? MOCK_ADMIN_STATS.totalEtudiants,   icon: Users,        color: '#10b981', bg: '#d1fae5' },
+    { label: 'Taux Moyen',  value: stats ? `${Math.round(stats.tauxPresenceMoyen)}%` : '—',      icon: BarChart3,    color: '#C8960C', bg: '#fdf3d8' },
   ]
 
   const today = new Date().toLocaleDateString('fr-FR', {
@@ -317,14 +318,24 @@ export default function AdminDashboardPage() {
         .db-tab:hover { color: #0B1F4B; }
         .db-tab.active { color: #0B1F4B; border-bottom-color: #C8960C; }
         
-        .action-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-        .search-wrap { position: relative; flex: 1; max-width: 320px; }
+        .action-bar {
+          position: sticky; top: 0; z-index: 8; background: #fff;
+          display: flex; align-items: center; justify-content: space-between; gap: 12px;
+          padding: 14px 0 12px; border-bottom: 1px solid #f0f0f4; margin-bottom: 0;
+        }
+        .search-wrap { position: relative; flex: 1; min-width: 0; max-width: 300px; }
         .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #9ca3af; }
         .search-input {
-          width: 100%; padding: 10px 14px 10px 38px; border: 1px solid #e5e7eb; border-radius: 8px;
+          width: 100%; padding: 9px 14px 9px 38px; border: 1px solid #e5e7eb; border-radius: 8px;
           font-family: 'DM Sans', sans-serif; font-size: 0.85rem; outline: none; transition: border 0.2s;
         }
         .search-input:focus { border-color: #0B1F4B; }
+
+        /* Table scrollable indépendamment de la barre d'action */
+        .table-scroll { overflow-y: auto; max-height: 460px; }
+        .table-scroll::-webkit-scrollbar { width: 5px; }
+        .table-scroll::-webkit-scrollbar-track { background: transparent; }
+        .table-scroll::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 3px; }
 
         /* ── Table ── */
         .db-table { width: 100%; border-collapse: collapse; }
@@ -450,13 +461,13 @@ export default function AdminDashboardPage() {
           <div className="card">
             <div className="db-tabs">
               <button className={`db-tab ${currentTab === 0 ? 'active' : ''}`} onClick={() => setCurrentTab(0)}>
-                <GraduationCap size={16} /> Enseignants ({teachers.length})
+                <GraduationCap size={16} /> Enseignants ({MOCK_ADMIN_STATS.totalEnseignants})
               </button>
               <button className={`db-tab ${currentTab === 1 ? 'active' : ''}`} onClick={() => setCurrentTab(1)}>
-                <BookOpen size={16} /> Modules ({modules.length})
+                <BookOpen size={16} /> Modules ({MOCK_ADMIN_STATS.totalModules})
               </button>
               <button className={`db-tab ${currentTab === 2 ? 'active' : ''}`} onClick={() => setCurrentTab(2)}>
-                <Users size={16} /> Étudiants ({students.length})
+                <Users size={16} /> Étudiants ({MOCK_ADMIN_STATS.totalEtudiants})
               </button>
             </div>
 
@@ -470,26 +481,28 @@ export default function AdminDashboardPage() {
                   </div>
                   <button className="btn btn-primary" onClick={() => openAddDialog('teacher')}><Plus size={16} /> Ajouter Enseignant</button>
                 </div>
-                <table className="db-table">
-                  <thead>
-                    <tr><th>Nom complet</th><th>Email</th><th>Département</th><th>Grade</th><th>Actions</th></tr>
-                  </thead>
-                  <tbody>
-                    {teachers.map((t) => (
-                      <tr key={t.id}>
-                        <td className="cell-bold">{t.prenom} {t.nom}</td>
-                        <td style={{ color: '#6b7280' }}>{t.email}</td>
-                        <td><span className="chip" style={{ background: '#dbeafe', color: '#1e40af' }}>{t.departement || '—'}</span></td>
-                        <td style={{ color: '#6b7280' }}>{t.grade || '—'}</td>
-                        <td>
-                          <button className="icon-btn edit" onClick={() => openEditTeacher(t)}><Edit size={16} /></button>
-                          <button className="icon-btn delete" onClick={() => setDeleteDialog({ open: true, type: 'teacher', id: t.id, name: `${t.prenom} ${t.nom}` })}><Trash2 size={16} /></button>
-                        </td>
-                      </tr>
-                    ))}
-                    {teachers.length === 0 && <tr><td colSpan={5} style={{ textAlign: 'center', padding: '30px', color: '#9ca3af' }}>Aucun enseignant trouvé</td></tr>}
-                  </tbody>
-                </table>
+                <div className="table-scroll">
+                  <table className="db-table">
+                    <thead>
+                      <tr><th>Nom complet</th><th>Email</th><th>Département</th><th>Grade</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                      {teachers.map((t) => (
+                        <tr key={t.id}>
+                          <td className="cell-bold">{t.prenom} {t.nom}</td>
+                          <td style={{ color: '#6b7280' }}>{t.email}</td>
+                          <td><span className="chip" style={{ background: '#dbeafe', color: '#1e40af' }}>{t.departement || '—'}</span></td>
+                          <td style={{ color: '#6b7280' }}>{t.grade || '—'}</td>
+                          <td>
+                            <button className="icon-btn edit" onClick={() => openEditTeacher(t)}><Edit size={16} /></button>
+                            <button className="icon-btn delete" onClick={() => setDeleteDialog({ open: true, type: 'teacher', id: t.id, name: `${t.prenom} ${t.nom}` })}><Trash2 size={16} /></button>
+                          </td>
+                        </tr>
+                      ))}
+                      {teachers.length === 0 && <tr><td colSpan={5} style={{ textAlign: 'center', padding: '30px', color: '#9ca3af' }}>Aucun enseignant trouvé</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 
@@ -503,27 +516,29 @@ export default function AdminDashboardPage() {
                   </div>
                   <button className="btn btn-primary" onClick={() => openAddDialog('module')}><Plus size={16} /> Ajouter Module</button>
                 </div>
-                <table className="db-table">
-                  <thead>
-                    <tr><th>Code</th><th>Nom</th><th>Enseignant</th><th>Filière</th><th>Heures</th><th>Actions</th></tr>
-                  </thead>
-                  <tbody>
-                    {modules.map((m) => (
-                      <tr key={m.id}>
-                        <td><span className="chip" style={{ background: '#f0f9ff', color: '#0369a1', fontFamily: 'monospace' }}>{m.code}</span></td>
-                        <td className="cell-bold">{m.nom}</td>
-                        <td style={{ color: '#6b7280' }}>{m.enseignant ? `${m.enseignant.prenom} ${m.enseignant.nom}` : '—'}</td>
-                        <td><span className="chip" style={{ background: '#fef3c7', color: '#92400e' }}>{m.filiere.code}</span></td>
-                        <td>{m.volumeHoraire}h</td>
-                        <td>
-                          <button className="icon-btn edit" onClick={() => openEditModule(m)}><Edit size={16} /></button>
-                          <button className="icon-btn delete" onClick={() => setDeleteDialog({ open: true, type: 'module', id: m.id, name: m.nom })}><Trash2 size={16} /></button>
-                        </td>
-                      </tr>
-                    ))}
-                    {modules.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '30px', color: '#9ca3af' }}>Aucun module trouvé</td></tr>}
-                  </tbody>
-                </table>
+                <div className="table-scroll">
+                  <table className="db-table">
+                    <thead>
+                      <tr><th>Code</th><th>Nom</th><th>Enseignant</th><th>Filière</th><th>Heures</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                      {modules.map((m) => (
+                        <tr key={m.id}>
+                          <td><span className="chip" style={{ background: '#f0f9ff', color: '#0369a1', fontFamily: 'monospace' }}>{m.code}</span></td>
+                          <td className="cell-bold">{m.nom}</td>
+                          <td style={{ color: '#6b7280' }}>{m.enseignant ? `${m.enseignant.prenom} ${m.enseignant.nom}` : '—'}</td>
+                          <td><span className="chip" style={{ background: '#fef3c7', color: '#92400e' }}>{m.filiere.code}</span></td>
+                          <td>{m.volumeHoraire}h</td>
+                          <td>
+                            <button className="icon-btn edit" onClick={() => openEditModule(m)}><Edit size={16} /></button>
+                            <button className="icon-btn delete" onClick={() => setDeleteDialog({ open: true, type: 'module', id: m.id, name: m.nom })}><Trash2 size={16} /></button>
+                          </td>
+                        </tr>
+                      ))}
+                      {modules.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '30px', color: '#9ca3af' }}>Aucun module trouvé</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 
@@ -537,32 +552,34 @@ export default function AdminDashboardPage() {
                   </div>
                   <button className="btn btn-primary" onClick={() => openAddDialog('student')}><Plus size={16} /> Ajouter Étudiant</button>
                 </div>
-                <table className="db-table">
-                  <thead>
-                    <tr><th>CNE</th><th>Nom complet</th><th>Filière</th><th>Email</th><th>Biométrie</th><th>Actions</th></tr>
-                  </thead>
-                  <tbody>
-                    {students.map((s) => (
-                      <tr key={s.id}>
-                        <td><span className="chip" style={{ background: '#e8edf5', color: '#0B1F4B', fontFamily: 'monospace' }}>{s.cne}</span></td>
-                        <td className="cell-bold">{s.prenom} {s.nom}</td>
-                        <td><span className="chip" style={{ background: '#dcfce7', color: '#15803d' }}>{s.filiere?.code || '—'}</span></td>
-                        <td style={{ color: '#6b7280' }}>{s.email}</td>
-                        <td>
-                          {s.biometricEnrolled 
-                            ? <span className="chip" style={{ background: '#d1fae5', color: '#065f46' }}>Inscrit</span>
-                            : <span className="chip" style={{ background: '#fee2e2', color: '#b91c1c' }}>Non inscrit</span>
-                          }
-                        </td>
-                        <td>
-                          <button className="icon-btn edit" onClick={() => openEditStudent(s)}><Edit size={16} /></button>
-                          <button className="icon-btn delete" onClick={() => setDeleteDialog({ open: true, type: 'student', id: s.id, name: `${s.prenom} ${s.nom}` })}><Trash2 size={16} /></button>
-                        </td>
-                      </tr>
-                    ))}
-                    {students.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '30px', color: '#9ca3af' }}>Aucun étudiant trouvé</td></tr>}
-                  </tbody>
-                </table>
+                <div className="table-scroll">
+                  <table className="db-table">
+                    <thead>
+                      <tr><th>CNE</th><th>Nom complet</th><th>Filière</th><th>Email</th><th>Biométrie</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody>
+                      {students.map((s) => (
+                        <tr key={s.id}>
+                          <td><span className="chip" style={{ background: '#e8edf5', color: '#0B1F4B', fontFamily: 'monospace' }}>{s.cne}</span></td>
+                          <td className="cell-bold">{s.prenom} {s.nom}</td>
+                          <td><span className="chip" style={{ background: '#dcfce7', color: '#15803d' }}>{s.filiere?.code || '—'}</span></td>
+                          <td style={{ color: '#6b7280' }}>{s.email}</td>
+                          <td>
+                            {s.biometricEnrolled
+                              ? <span className="chip" style={{ background: '#d1fae5', color: '#065f46' }}>Inscrit</span>
+                              : <span className="chip" style={{ background: '#fee2e2', color: '#b91c1c' }}>Non inscrit</span>
+                            }
+                          </td>
+                          <td>
+                            <button className="icon-btn edit" onClick={() => openEditStudent(s)}><Edit size={16} /></button>
+                            <button className="icon-btn delete" onClick={() => setDeleteDialog({ open: true, type: 'student', id: s.id, name: `${s.prenom} ${s.nom}` })}><Trash2 size={16} /></button>
+                          </td>
+                        </tr>
+                      ))}
+                      {students.length === 0 && <tr><td colSpan={6} style={{ textAlign: 'center', padding: '30px', color: '#9ca3af' }}>Aucun étudiant trouvé</td></tr>}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>
