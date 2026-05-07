@@ -20,7 +20,7 @@ const DEPT_COLORS: Record<string, string> = {
   'Génie Informatique': '#3b82f6',
   'Réseaux': '#10b981',
   'Systèmes': '#f59e0b',
-  'Intelligence Artificielle': '#8b5cf6',
+  'Intelligence Artificielle': '#C8960C',
   'Mathématiques': '#ef4444',
 }
 
@@ -215,10 +215,10 @@ export default function AdminDashboardPage() {
   }))
 
   const globalStats = [
-    { label: 'Enseignants', value: stats?.totalEnseignants ?? teachers.length, icon: GraduationCap, color: '#8b5cf6', bg: '#ede9fe' },
+    { label: 'Enseignants', value: stats?.totalEnseignants ?? teachers.length, icon: GraduationCap, color: '#0B1F4B', bg: '#e8edf5' },
     { label: 'Modules', value: stats?.totalModules ?? modules.length, icon: BookOpen, color: '#3b82f6', bg: '#dbeafe' },
     { label: 'Étudiants', value: stats?.totalEtudiants ?? students.length, icon: Users, color: '#10b981', bg: '#d1fae5' },
-    { label: 'Taux Moyen', value: stats ? `${Math.round(stats.tauxPresenceMoyen)}%` : '—', icon: BarChart3, color: '#f59e0b', bg: '#fef3c7' },
+    { label: 'Taux Moyen', value: stats ? `${Math.round(stats.tauxPresenceMoyen)}%` : '—', icon: BarChart3, color: '#C8960C', bg: '#fdf3d8' },
   ]
 
   const today = new Date().toLocaleDateString('fr-FR', {
@@ -232,9 +232,9 @@ export default function AdminDashboardPage() {
 
         .db-root { font-family: 'DM Sans', sans-serif; background: #f6f7fb; min-height: 100vh; color: #1a1f36; }
 
-        /* ── Hero Banner (Couleurs Administrateur conservées) ── */
+        /* ── Hero Banner ── */
         .db-hero {
-          background: linear-gradient(135deg, #3b0764 0%, #4c1d95 60%, #6d28d9 100%);
+          background: linear-gradient(135deg, #071530 0%, #0B1F4B 60%, #1a3a7c 100%);
           padding: 32px 32px 56px; position: relative; overflow: hidden;
         }
         .db-hero::before {
@@ -272,7 +272,7 @@ export default function AdminDashboardPage() {
         .charts-row { display: grid; grid-template-columns: 1fr 1.3fr; gap: 20px; margin-bottom: 24px; }
         @media (max-width: 1024px) { .charts-row { grid-template-columns: 1fr; } }
         .card { background: #fff; border-radius: 16px; border: 1px solid rgba(0,0,0,0.05); box-shadow: 0 2px 12px rgba(0,0,0,0.04); padding: 24px; }
-        .card-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: #4c1d95; margin: 0 0 20px; display: flex; align-items: center; gap: 8px; }
+        .card-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: #0B1F4B; margin: 0 0 20px; display: flex; align-items: center; gap: 8px; }
 
         /* chart tooltip */
         .chart-tooltip { background: #1a1f36; border-radius: 10px; padding: 10px 14px; font-size: 0.8rem; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
@@ -286,8 +286,8 @@ export default function AdminDashboardPage() {
           border: none; background: transparent; border-bottom: 2px solid transparent; cursor: pointer; transition: all 0.2s;
           display: flex; align-items: center; gap: 8px; margin-bottom: -1px;
         }
-        .db-tab:hover { color: #4c1d95; }
-        .db-tab.active { color: #4c1d95; border-bottom-color: #4c1d95; }
+        .db-tab:hover { color: #0B1F4B; }
+        .db-tab.active { color: #0B1F4B; border-bottom-color: #C8960C; }
         
         .action-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
         .search-wrap { position: relative; flex: 1; max-width: 320px; }
@@ -296,7 +296,7 @@ export default function AdminDashboardPage() {
           width: 100%; padding: 10px 14px 10px 38px; border: 1px solid #e5e7eb; border-radius: 8px;
           font-family: 'DM Sans', sans-serif; font-size: 0.85rem; outline: none; transition: border 0.2s;
         }
-        .search-input:focus { border-color: #4c1d95; }
+        .search-input:focus { border-color: #0B1F4B; }
 
         /* ── Table ── */
         .db-table { width: 100%; border-collapse: collapse; }
@@ -311,8 +311,8 @@ export default function AdminDashboardPage() {
           display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.8rem; font-weight: 600; font-family: 'DM Sans', sans-serif;
           padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; transition: all 0.15s; white-space: nowrap;
         }
-        .btn-primary { background: #4c1d95; color: #fff; }
-        .btn-primary:hover { background: #3b0764; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(76,29,149,0.25); }
+        .btn-primary { background: #0B1F4B; color: #fff; }
+        .btn-primary:hover { background: #071530; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(11,31,75,0.3); }
         .btn-danger { background: #ef4444; color: #fff; }
         .btn-danger:hover { background: #b91c1c; }
         .btn-ghost { background: transparent; color: #6b7280; border: 1px solid #e5e7eb; }
@@ -331,7 +331,7 @@ export default function AdminDashboardPage() {
           background: #fff; border-radius: 16px; width: 100%; max-width: 500px;
           box-shadow: 0 10px 40px rgba(0,0,0,0.2); overflow: hidden;
         }
-        .modal-header { padding: 20px 24px; border-bottom: 1px solid #f0f0f4; font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: #4c1d95; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header { padding: 20px 24px; border-bottom: 1px solid #f0f0f4; font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: #0B1F4B; display: flex; justify-content: space-between; align-items: center; }
         .modal-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; max-height: 70vh; overflow-y: auto; }
         .modal-footer { padding: 16px 24px; border-top: 1px solid #f0f0f4; background: #f9fafb; display: flex; justify-content: flex-end; gap: 12px; }
         
@@ -340,7 +340,7 @@ export default function AdminDashboardPage() {
         .form-row > * { flex: 1; }
         .form-label { font-size: 0.8rem; font-weight: 600; color: #374151; }
         .form-input { width: 100%; padding: 10px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 0.875rem; outline: none; }
-        .form-input:focus { border-color: #4c1d95; }
+        .form-input:focus { border-color: #0B1F4B; }
 
         /* Toast */
         .toast {
@@ -411,7 +411,7 @@ export default function AdminDashboardPage() {
                     <XAxis dataKey="filiere" axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9ca3af' }} />
                     <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: '#9ca3af' }} />
                     <ReTooltip content={<CustomTooltip />} />
-                    <Bar dataKey="students" fill="#4c1d95" name="Étudiants" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="students" fill="#0B1F4B" name="Étudiants" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               ) : <div style={{ textAlign: 'center', color: '#9ca3af', padding: '40px 0' }}>Aucune donnée</div>}
@@ -516,7 +516,7 @@ export default function AdminDashboardPage() {
                   <tbody>
                     {students.map((s) => (
                       <tr key={s.id}>
-                        <td><span className="chip" style={{ background: '#f5f3ff', color: '#5b21b6', fontFamily: 'monospace' }}>{s.cne}</span></td>
+                        <td><span className="chip" style={{ background: '#e8edf5', color: '#0B1F4B', fontFamily: 'monospace' }}>{s.cne}</span></td>
                         <td className="cell-bold">{s.prenom} {s.nom}</td>
                         <td><span className="chip" style={{ background: '#dcfce7', color: '#15803d' }}>{s.filiere?.code || '—'}</span></td>
                         <td style={{ color: '#6b7280' }}>{s.email}</td>

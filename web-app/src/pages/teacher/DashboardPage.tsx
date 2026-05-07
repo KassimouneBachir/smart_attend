@@ -13,7 +13,6 @@ import { Link } from 'react-router-dom'
 import { format } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { useAuthStore } from '@/store/auth.store'
-import { sessionsApi } from '@/api/sessions'
 import type { Teacher, CourseSession } from '@/types'
 import {
   MOCK_SESSIONS, MOCK_MODULES, MOCK_STUDENTS,
