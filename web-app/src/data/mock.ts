@@ -1,25 +1,40 @@
-import type { Filiere, AcademicModule, CourseSession, Student } from '@/types'
+import type { Filiere, AcademicModule, CourseSession, Student, Teacher, Page } from '@/types'
+import type { AdminStats } from '@/api/admin'
 
 // ─── Filières ─────────────────────────────────────────────────────────────────
 export const MOCK_FILIERES: Filiere[] = [
-  { id: 'f1', code: 'GI', nom: 'Génie Informatique', niveau: 'Licence', anneeAcademique: '2025-2026' },
-  { id: 'f2', code: 'RT', nom: 'Réseaux & Télécoms',  niveau: 'Licence', anneeAcademique: '2025-2026' },
+  { id: 'f1', code: 'GI',  nom: 'Génie Informatique',        niveau: 'Licence 3', anneeAcademique: '2025-2026' },
+  { id: 'f2', code: 'RT',  nom: 'Réseaux & Télécoms',        niveau: 'Licence 3', anneeAcademique: '2025-2026' },
+  { id: 'f3', code: 'BI',  nom: 'Business Informatique',     niveau: 'Licence 2', anneeAcademique: '2025-2026' },
+  { id: 'f4', code: 'SE',  nom: 'Systèmes Embarqués',        niveau: 'Master 1',  anneeAcademique: '2025-2026' },
 ]
 
-// ─── Modules de l'enseignant connecté ─────────────────────────────────────────
+// ─── Enseignants ──────────────────────────────────────────────────────────────
+export const MOCK_TEACHERS: Teacher[] = [
+  { id: 'prof1', nom: 'Benali',    prenom: 'Ahmed',   email: 'ahmed.benali@fst.ac.ma',    role: 'ENSEIGNANT', actif: true, grade: 'Professeur',           departement: 'Génie Informatique'        },
+  { id: 'prof2', nom: 'Moussaoui', prenom: 'Sara',    email: 'sara.moussaoui@fst.ac.ma',  role: 'ENSEIGNANT', actif: true, grade: 'Maître de conférences', departement: 'Génie Informatique'        },
+  { id: 'prof3', nom: 'Zaki',      prenom: 'Khalid',  email: 'khalid.zaki@fst.ac.ma',     role: 'ENSEIGNANT', actif: true, grade: 'Professeur',           departement: 'Réseaux'                   },
+  { id: 'prof4', nom: 'Ouali',     prenom: 'Fatima',  email: 'fatima.ouali@fst.ac.ma',    role: 'ENSEIGNANT', actif: true, grade: 'Maître assistante',     departement: 'Mathématiques'             },
+  { id: 'prof5', nom: 'Alami',     prenom: 'Youssef', email: 'youssef.alami@fst.ac.ma',   role: 'ENSEIGNANT', actif: true, grade: 'Professeur',           departement: 'Intelligence Artificielle' },
+  { id: 'prof6', nom: 'Hajji',     prenom: 'Rachid',  email: 'rachid.hajji@fst.ac.ma',    role: 'ENSEIGNANT', actif: true, grade: 'Maître de conférences', departement: 'Systèmes'                  },
+  { id: 'prof7', nom: 'Tahir',     prenom: 'Nadia',   email: 'nadia.tahir@fst.ac.ma',     role: 'ENSEIGNANT', actif: true, grade: 'Professeure',          departement: 'Réseaux'                   },
+]
+
+// ─── Modules de l'enseignant connecté (dashboard enseignant) ──────────────────
 export const MOCK_MODULES: AcademicModule[] = [
-  {
-    id: 'm1', code: 'POO301', nom: 'Programmation Orientée Objet',
-    volumeHoraire: 48, filiere: MOCK_FILIERES[0],
-  },
-  {
-    id: 'm2', code: 'BD302', nom: 'Bases de Données Avancées',
-    volumeHoraire: 40, filiere: MOCK_FILIERES[0],
-  },
-  {
-    id: 'm3', code: 'ALG203', nom: 'Algorithmique & Complexité',
-    volumeHoraire: 36, filiere: MOCK_FILIERES[1],
-  },
+  { id: 'm1', code: 'POO301', nom: 'Programmation Orientée Objet', volumeHoraire: 48, filiere: MOCK_FILIERES[0], enseignant: MOCK_TEACHERS[0] },
+  { id: 'm2', code: 'BD302',  nom: 'Bases de Données Avancées',    volumeHoraire: 40, filiere: MOCK_FILIERES[0], enseignant: MOCK_TEACHERS[0] },
+  { id: 'm3', code: 'ALG203', nom: 'Algorithmique & Complexité',   volumeHoraire: 36, filiere: MOCK_FILIERES[1], enseignant: MOCK_TEACHERS[0] },
+]
+
+// ─── Tous les modules (dashboard admin) ───────────────────────────────────────
+export const MOCK_ALL_MODULES: AcademicModule[] = [
+  ...MOCK_MODULES,
+  { id: 'm4', code: 'RES401',  nom: 'Réseaux Avancés',          volumeHoraire: 44, filiere: MOCK_FILIERES[1], enseignant: MOCK_TEACHERS[2] },
+  { id: 'm5', code: 'IA501',   nom: 'Intelligence Artificielle', volumeHoraire: 50, filiere: MOCK_FILIERES[0], enseignant: MOCK_TEACHERS[4] },
+  { id: 'm6', code: 'SYS202',  nom: "Systèmes d'Exploitation",   volumeHoraire: 38, filiere: MOCK_FILIERES[3], enseignant: MOCK_TEACHERS[5] },
+  { id: 'm7', code: 'MATH301', nom: 'Analyse Numérique',         volumeHoraire: 32, filiere: MOCK_FILIERES[2], enseignant: MOCK_TEACHERS[3] },
+  { id: 'm8', code: 'SEC403',  nom: 'Sécurité Informatique',     volumeHoraire: 42, filiere: MOCK_FILIERES[1], enseignant: MOCK_TEACHERS[6] },
 ]
 
 // ─── Étudiants par module ─────────────────────────────────────────────────────
@@ -240,3 +255,52 @@ export const MOCK_MODULE_STATS: Record<string, MockModuleStats> = {
   m2: genStats('m2', MOCK_SESSIONS.filter(s => s.module.id === 'm2').length),
   m3: genStats('m3', MOCK_SESSIONS.filter(s => s.module.id === 'm3').length),
 }
+
+// ─── Étudiants supplémentaires (filières BI et SE, admin uniquement) ──────────
+const EXTRA_STUDENTS: Student[] = [
+  makeStudent('s53', 'Omar',     'Belhaj',    'P115001', 'f3'),
+  makeStudent('s54', 'Aicha',    'Chraibi',   'P115002', 'f3'),
+  makeStudent('s55', 'Sami',     'Dahbi',     'P115003', 'f3'),
+  makeStudent('s56', 'Hasnaa',   'El Amri',   'P115004', 'f3'),
+  makeStudent('s57', 'Yassine',  'Fennich',   'P115005', 'f3'),
+  makeStudent('s58', 'Rim',      'Guenoun',   'P115006', 'f3'),
+  makeStudent('s59', 'Mehdi',    'Hilali',    'P115007', 'f3'),
+  makeStudent('s60', 'Safia',    'Idali',     'P115008', 'f3'),
+  makeStudent('s61', 'Tarek',    'Jaber',     'P115009', 'f3'),
+  makeStudent('s62', 'Maryam',   'Kissi',     'P115010', 'f3'),
+  makeStudent('s63', 'Anas',     'Lahrach',   'P115011', 'f3'),
+  makeStudent('s64', 'Chaimae',  'Mrani',     'P115012', 'f3'),
+  makeStudent('s65', 'Hamza',    'Nassiri',   'P215001', 'f4'),
+  makeStudent('s66', 'Soumia',   'Oubaha',    'P215002', 'f4'),
+  makeStudent('s67', 'Badr',     'Palaoui',   'P215003', 'f4'),
+  makeStudent('s68', 'Ghizlane', 'Qadiri',    'P215004', 'f4'),
+  makeStudent('s69', 'Ilias',    'Rochdi',    'P215005', 'f4'),
+  makeStudent('s70', 'Wafaa',    'Sahraoui',  'P215006', 'f4'),
+  makeStudent('s71', 'Kamal',    'Tahouri',   'P215007', 'f4'),
+  makeStudent('s72', 'Nour',     'Umlil',     'P215008', 'f4'),
+  makeStudent('s73', 'Amine',    'Vidali',    'P215009', 'f4'),
+  makeStudent('s74', 'Fatine',   'Wajih',     'P215010', 'f4'),
+]
+
+// ─── Liste complète des étudiants (dashboard admin) ───────────────────────────
+export const MOCK_ALL_STUDENTS: Student[] = [
+  ...Object.values(MOCK_STUDENTS).flat(),
+  ...EXTRA_STUDENTS,
+]
+
+// ─── Statistiques globales admin ──────────────────────────────────────────────
+export const MOCK_ADMIN_STATS: AdminStats = {
+  totalEnseignants: MOCK_TEACHERS.length,
+  totalEtudiants:   MOCK_ALL_STUDENTS.length,
+  totalModules:     MOCK_ALL_MODULES.length,
+  tauxPresenceMoyen: 83,
+}
+
+// ─── Helper Page<T> ───────────────────────────────────────────────────────────
+export const mkPage = <T>(content: T[]): Page<T> => ({
+  content,
+  totalElements: content.length,
+  totalPages: 1,
+  size: content.length,
+  number: 0,
+})

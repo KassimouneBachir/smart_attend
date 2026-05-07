@@ -7,14 +7,17 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as ReTooltip,
   ResponsiveContainer, PieChart, Pie, Cell
 } from 'recharts'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation } from '@tanstack/react-query'
 import {
-  adminApi,
   type CreateTeacherRequest,
   type CreateStudentRequest,
   type CreateModuleRequest,
 } from '@/api/admin'
 import type { Teacher, Student, AcademicModule, Filiere } from '@/types'
+import {
+  MOCK_TEACHERS, MOCK_ALL_STUDENTS, MOCK_ALL_MODULES,
+  MOCK_FILIERES, MOCK_ADMIN_STATS, mkPage,
+} from '@/data/mock'
 
 const DEPT_COLORS: Record<string, string> = {
   'Génie Informatique': '#3b82f6',
@@ -53,7 +56,6 @@ function CustomTooltip({ active, payload, label }: any) {
 }
 
 export default function AdminDashboardPage() {
-  const queryClient = useQueryClient()
   const [currentTab, setCurrentTab] = useState(0)
   const [searchTeacher, setSearchTeacher] = useState('')
   const [searchModule, setSearchModule] = useState('')
@@ -78,78 +80,104 @@ export default function AdminDashboardPage() {
     setTimeout(() => setToast(null), 3000)
   }
 
-  // Queries
+  // Queries — données mock (à remplacer par adminApi.xxx quand le backend est prêt)
   const { data: teachersPage } = useQuery({
     queryKey: ['admin', 'teachers', searchTeacher],
-    queryFn: () => adminApi.listTeachers(searchTeacher || undefined),
+    queryFn: () => {
+      const q = searchTeacher.toLowerCase()
+      const list = q
+        ? MOCK_TEACHERS.filter(t =>
+            `${t.prenom} ${t.nom} ${t.email} ${t.departement ?? ''}`.toLowerCase().includes(q))
+        : MOCK_TEACHERS
+      return Promise.resolve(mkPage(list))
+    },
+    staleTime: Infinity,
   })
   const { data: studentsPage } = useQuery({
     queryKey: ['admin', 'students', searchStudent],
-    queryFn: () => adminApi.listStudents({ search: searchStudent || undefined }),
+    queryFn: () => {
+      const q = searchStudent.toLowerCase()
+      const list = q
+        ? MOCK_ALL_STUDENTS.filter(s =>
+            `${s.prenom} ${s.nom} ${s.cne} ${s.email}`.toLowerCase().includes(q))
+        : MOCK_ALL_STUDENTS
+      return Promise.resolve(mkPage(list))
+    },
+    staleTime: Infinity,
   })
   const { data: modulesPage } = useQuery({
     queryKey: ['admin', 'modules', searchModule],
-    queryFn: () => adminApi.listModules(searchModule || undefined),
+    queryFn: () => {
+      const q = searchModule.toLowerCase()
+      const list = q
+        ? MOCK_ALL_MODULES.filter(m =>
+            `${m.code} ${m.nom}`.toLowerCase().includes(q))
+        : MOCK_ALL_MODULES
+      return Promise.resolve(mkPage(list))
+    },
+    staleTime: Infinity,
   })
   const { data: filieres = [] } = useQuery<Filiere[]>({
     queryKey: ['admin', 'filieres'],
-    queryFn: () => adminApi.listFilieres(),
+    queryFn: () => Promise.resolve(MOCK_FILIERES),
+    staleTime: Infinity,
   })
   const { data: stats } = useQuery({
     queryKey: ['admin', 'stats'],
-    queryFn: () => adminApi.stats(),
+    queryFn: () => Promise.resolve(MOCK_ADMIN_STATS),
+    staleTime: Infinity,
   })
 
   const teachers: Teacher[] = teachersPage?.content ?? []
   const students: Student[] = studentsPage?.content ?? []
   const modules: AcademicModule[] = modulesPage?.content ?? []
 
-  // Mutations
+  // Mutations — mock (opérations simulées, à remplacer par adminApi quand le backend est prêt)
   const createTeacher = useMutation({
-    mutationFn: (d: CreateTeacherRequest) => adminApi.createTeacher(d),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'teachers'] }); showSnack('Enseignant ajouté') },
+    mutationFn: (_d: CreateTeacherRequest) => Promise.resolve({} as Teacher),
+    onSuccess: () => showSnack('Enseignant ajouté'),
     onError: () => showSnack('Erreur lors de la création', 'error'),
   })
   const updateTeacher = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<CreateTeacherRequest> }) => adminApi.updateTeacher(id, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'teachers'] }); showSnack('Enseignant modifié') },
+    mutationFn: (_p: { id: string; data: Partial<CreateTeacherRequest> }) => Promise.resolve({} as Teacher),
+    onSuccess: () => showSnack('Enseignant modifié'),
     onError: () => showSnack('Erreur de modification', 'error'),
   })
   const deleteTeacher = useMutation({
-    mutationFn: (id: string) => adminApi.deleteTeacher(id),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'teachers'] }); showSnack('Enseignant supprimé') },
+    mutationFn: (_id: string) => Promise.resolve(),
+    onSuccess: () => showSnack('Enseignant supprimé'),
     onError: () => showSnack('Erreur de suppression', 'error'),
   })
 
   const createModule = useMutation({
-    mutationFn: (d: CreateModuleRequest) => adminApi.createModule(d),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'modules'] }); showSnack('Module ajouté') },
+    mutationFn: (_d: CreateModuleRequest) => Promise.resolve({} as AcademicModule),
+    onSuccess: () => showSnack('Module ajouté'),
     onError: () => showSnack('Erreur de création', 'error'),
   })
   const updateModule = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<CreateModuleRequest> }) => adminApi.updateModule(id, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'modules'] }); showSnack('Module modifié') },
+    mutationFn: (_p: { id: string; data: Partial<CreateModuleRequest> }) => Promise.resolve({} as AcademicModule),
+    onSuccess: () => showSnack('Module modifié'),
     onError: () => showSnack('Erreur de modification', 'error'),
   })
   const deleteModule = useMutation({
-    mutationFn: (id: string) => adminApi.deleteModule(id),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'modules'] }); showSnack('Module supprimé') },
+    mutationFn: (_id: string) => Promise.resolve(),
+    onSuccess: () => showSnack('Module supprimé'),
     onError: () => showSnack('Erreur de suppression', 'error'),
   })
 
   const createStudent = useMutation({
-    mutationFn: (d: CreateStudentRequest) => adminApi.createStudent(d),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'students'] }); showSnack('Étudiant ajouté') },
+    mutationFn: (_d: CreateStudentRequest) => Promise.resolve({} as Student),
+    onSuccess: () => showSnack('Étudiant ajouté'),
     onError: () => showSnack('Erreur de création', 'error'),
   })
   const updateStudent = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<CreateStudentRequest> }) => adminApi.updateStudent(id, data),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'students'] }); showSnack('Étudiant modifié') },
+    mutationFn: (_p: { id: string; data: Partial<CreateStudentRequest> }) => Promise.resolve({} as Student),
+    onSuccess: () => showSnack('Étudiant modifié'),
     onError: () => showSnack('Erreur de modification', 'error'),
   })
   const deleteStudent = useMutation({
-    mutationFn: (id: string) => adminApi.deleteStudent(id),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['admin', 'students'] }); showSnack('Étudiant supprimé') },
+    mutationFn: (_id: string) => Promise.resolve(),
+    onSuccess: () => showSnack('Étudiant supprimé'),
     onError: () => showSnack('Erreur de suppression', 'error'),
   })
 
