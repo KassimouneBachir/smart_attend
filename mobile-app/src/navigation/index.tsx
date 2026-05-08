@@ -6,7 +6,7 @@ import { useAuthStore } from '@/store/auth.store'
 
 import LoginScreen from '@/screens/auth/LoginScreen'
 import DashboardScreen from '@/screens/student/DashboardScreen'
-import HistoryScreen from '@/screens/student/HistoryScreen'
+import ModulesScreen from '@/screens/student/ModulesScreen'
 import ModuleDetailScreen from '@/screens/student/ModuleDetailScreen'
 import NotificationsScreen from '@/screens/student/NotificationsScreen'
 import ProfileScreen from '@/screens/student/ProfileScreen'
@@ -23,7 +23,7 @@ export type AuthStackParams = {
 
 export type TabParams = {
   Dashboard: undefined
-  History: undefined
+  Modules: undefined
   Notifications: undefined
   Profile: undefined
 }
@@ -64,7 +64,7 @@ function TabNavigator() {
           type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
           const icons: Record<string, [IoniconsName, IoniconsName]> = {
             Dashboard:     ['home',          'home-outline'],
-            History:       ['time',          'time-outline'],
+            Modules:       ['layers',        'layers-outline'],
             Notifications: ['notifications', 'notifications-outline'],
             Profile:       ['person',        'person-outline'],
           }
@@ -74,7 +74,7 @@ function TabNavigator() {
       })}
     >
       <Tab.Screen name="Dashboard"     component={DashboardScreen}     options={{ title: 'Accueil' }} />
-      <Tab.Screen name="History"       component={HistoryScreen}       options={{ title: 'Historique' }} />
+      <Tab.Screen name="Modules"       component={ModulesScreen}       options={{ title: 'Modules' }} />
       <Tab.Screen name="Notifications" component={NotificationsScreen} options={{ title: 'Alertes' }} />
       <Tab.Screen name="Profile"       component={ProfileScreen}       options={{ title: 'Profil' }} />
     </Tab.Navigator>

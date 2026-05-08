@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform,
+  StyleSheet, ActivityIndicator, KeyboardAvoidingView, Platform, Animated,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
@@ -55,20 +55,36 @@ export default function LoginScreen() {
     setAuth(DEMO_STUDENT.user as Parameters<typeof setAuth>[0], DEMO_STUDENT.tokens)
   }
 
+  // Entrance animations
+  const logoAnim = useRef(new Animated.Value(0)).current
+  const cardAnim = useRef(new Animated.Value(0)).current
+  useEffect(() => {
+    Animated.sequence([
+      Animated.spring(logoAnim, { toValue: 1, useNativeDriver: true, tension: 55, friction: 10 }),
+      Animated.spring(cardAnim, { toValue: 1, useNativeDriver: true, tension: 60, friction: 12 }),
+    ]).start()
+  }, [])
+
   return (
     <SafeAreaView style={s.safe}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.kav}>
         {/* Logo area */}
-        <View style={s.logoArea}>
+        <Animated.View style={[s.logoArea, {
+          opacity: logoAnim,
+          transform: [{ scale: logoAnim.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }],
+        }]}>
           <View style={s.logoIcon}>
             <Ionicons name="school" size={32} color="#fff" />
           </View>
           <Text style={s.appTitle}>SmartAttend</Text>
           <Text style={s.appSub}>FST Marrakech</Text>
-        </View>
+        </Animated.View>
 
         {/* Card */}
-        <View style={s.card}>
+        <Animated.View style={[s.card, {
+          opacity: cardAnim,
+          transform: [{ translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }],
+        }]}>
           <Text style={s.cardTitle}>Connexion</Text>
 
           <TextInput
@@ -108,7 +124,7 @@ export default function LoginScreen() {
             <Ionicons name="school-outline" size={16} color={NAVY} style={{ marginRight: 6 }} />
             <Text style={s.demoBtnText}>Connexion Étudiant (Démo)</Text>
           </TouchableOpacity>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   )
