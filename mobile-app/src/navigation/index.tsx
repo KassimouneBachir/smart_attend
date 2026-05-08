@@ -52,10 +52,14 @@ function TabNavigator() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: '#065f46',
+        tabBarActiveTintColor: '#0B1F4B',
         tabBarInactiveTintColor: '#9CA3AF',
-        tabBarStyle: { paddingBottom: 4, height: 60 },
-        tabBarLabelStyle: { fontSize: 11, marginBottom: 2 },
+        tabBarStyle: {
+          paddingBottom: 4, height: 60,
+          borderTopWidth: 1, borderTopColor: '#E5E7EB',
+          backgroundColor: '#fff',
+        },
+        tabBarLabelStyle: { fontSize: 11, marginBottom: 2, fontWeight: '600' },
         tabBarIcon: ({ focused, color, size }) => {
           type IoniconsName = React.ComponentProps<typeof Ionicons>['name']
           const icons: Record<string, [IoniconsName, IoniconsName]> = {
