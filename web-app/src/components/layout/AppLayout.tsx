@@ -4,7 +4,7 @@ import {
   AppBar, Toolbar, Typography, Avatar, IconButton, Badge, Tooltip,
   Drawer, List, ListItemButton, ListItemIcon, ListItemText, Box, Divider
 } from '@mui/material'
-import { Menu, LogOut, Bell, GraduationCap, BarChart3, Shield, Users } from 'lucide-react'
+import { Menu, LogOut, Bell, GraduationCap, BarChart3 } from 'lucide-react'
 import { useAuthStore } from '@/store/auth.store'
 import { authApi } from '@/api/auth'
 
@@ -26,16 +26,9 @@ export default function AppLayout() {
   const appBarBg = isAdmin ? '#4c1d95' : '#0f2e5c'
   const goldBorder = isAdmin ? 'rgba(167,139,250,0.5)' : 'rgba(200,150,12,0.7)'
 
+  // Navigation simplifiée : uniquement le Tableau de bord inactif
   const navItems: NavItem[] = [
-    ...(user?.role === 'ENSEIGNANT' || isAdmin
-      ? [{ label: 'Tableau de bord', to: '/dashboard', icon: <BarChart3 className="w-4 h-4" /> }]
-      : []),
-    ...(isAdmin
-      ? [
-          { label: 'Administration', to: '/admin', icon: <Shield className="w-4 h-4" /> },
-          { label: 'Utilisateurs', to: '/admin/users', icon: <Users className="w-4 h-4" /> },
-        ]
-      : []),
+    { label: 'Tableau de bord', to: '#', icon: <BarChart3 className="w-4 h-4" /> }
   ]
 
   const initials = userFullName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
@@ -64,7 +57,7 @@ export default function AppLayout() {
                 FST Marrakech
               </Typography>
               <Typography variant="caption" sx={{ opacity: 0.65, lineHeight: 1, color: 'white' }}>
-                SmartAttend
+                SMART_ATTEND
               </Typography>
             </div>
           </div>
@@ -73,14 +66,18 @@ export default function AppLayout() {
           <div className="hidden md:flex items-center gap-1 flex-1">
             {navItems.map((item) => (
               <NavLink
-                key={item.to}
+                key={item.label}
                 to={item.to}
-                style={({ isActive }) => ({
+                onClick={(e) => {
+                  if (item.to === '#') e.preventDefault()
+                }}
+                style={() => ({
                   display: 'flex', alignItems: 'center', gap: 6,
                   padding: '6px 12px', borderRadius: 8,
                   color: 'white', textDecoration: 'none', fontSize: '0.85rem', fontWeight: 500,
-                  background: isActive ? 'rgba(255,255,255,0.15)' : 'transparent',
+                  background: 'rgba(255,255,255,0.15)',
                   transition: 'background 0.2s',
+                  cursor: 'default'
                 })}
               >
                 {item.icon}
@@ -140,17 +137,10 @@ export default function AppLayout() {
           <Divider sx={{ borderColor: 'rgba(255,255,255,0.12)' }} />
           <List>
             {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                style={{ textDecoration: 'none' }}
-                onClick={() => setDrawerOpen(false)}
-              >
-                <ListItemButton sx={{ color: 'white' }}>
-                  <ListItemIcon sx={{ color: 'white', minWidth: 36 }}>{item.icon}</ListItemIcon>
-                  <ListItemText primary={item.label} primaryTypographyProps={{ sx: { color: 'white' } }} />
-                </ListItemButton>
-              </NavLink>
+              <ListItemButton key={item.label} sx={{ color: 'white', background: 'rgba(255,255,255,0.1)' }}>
+                <ListItemIcon sx={{ color: 'white', minWidth: 36 }}>{item.icon}</ListItemIcon>
+                <ListItemText primary={item.label} primaryTypographyProps={{ sx: { color: 'white' } }} />
+              </ListItemButton>
             ))}
             <Divider sx={{ borderColor: 'rgba(255,255,255,0.12)', my: 1 }} />
             <ListItemButton onClick={handleLogout} sx={{ color: 'white' }}>
