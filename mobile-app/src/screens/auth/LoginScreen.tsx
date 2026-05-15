@@ -29,6 +29,21 @@ const DEMO_STUDENT = {
   },
 }
 
+const DEMO_TEACHER = {
+  user: {
+    id: 'demo-ens-1',
+    nom: 'Benali', prenom: 'Ahmed',
+    email: 'a.benali@fst.ac.ma',
+    role: 'ENSEIGNANT' as const,
+    actif: true,
+  },
+  tokens: {
+    accessToken: 'demo-teacher-token',
+    refreshToken: 'demo-teacher-refresh',
+    expiresIn: 3600,
+  },
+}
+
 export default function LoginScreen() {
   const setAuth = useAuthStore((s) => s.setAuth)
   const [email, setEmail]       = useState('')
@@ -53,6 +68,11 @@ export default function LoginScreen() {
   const handleDemoLogin = async () => {
     await storage.saveTokens(DEMO_STUDENT.tokens)
     setAuth(DEMO_STUDENT.user as Parameters<typeof setAuth>[0], DEMO_STUDENT.tokens)
+  }
+
+  const handleTeacherDemo = async () => {
+    await storage.saveTokens(DEMO_TEACHER.tokens)
+    setAuth(DEMO_TEACHER.user as Parameters<typeof setAuth>[0], DEMO_TEACHER.tokens)
   }
 
   // Entrance animations
@@ -124,6 +144,11 @@ export default function LoginScreen() {
             <Ionicons name="school-outline" size={16} color={NAVY} style={{ marginRight: 6 }} />
             <Text style={s.demoBtnText}>Connexion Étudiant (Démo)</Text>
           </TouchableOpacity>
+
+          <TouchableOpacity style={[s.demoBtn, s.demoBtnTeacher]} onPress={handleTeacherDemo}>
+            <Ionicons name="videocam-outline" size={16} color={NAVY} style={{ marginRight: 6 }} />
+            <Text style={s.demoBtnText}>Connexion Enseignant (Démo)</Text>
+          </TouchableOpacity>
         </Animated.View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -180,5 +205,6 @@ const s = StyleSheet.create({
     paddingVertical: 13, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center',
   },
+  demoBtnTeacher: { marginTop: 10 },
   demoBtnText: { color: NAVY, fontWeight: '600', fontSize: 14 },
 })
