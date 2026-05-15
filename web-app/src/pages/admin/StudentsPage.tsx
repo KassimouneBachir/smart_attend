@@ -1,11 +1,169 @@
-import { useState } from 'react'
+import { useState, useRef, useCallback } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { Users, Plus, Edit, Trash2, Search, CheckCircle2, AlertTriangle, X } from 'lucide-react'
+import { Users, Plus, Edit, Trash2, Search, CheckCircle2, AlertTriangle, X, Camera, Upload, ImageOff } from 'lucide-react'
 import { type CreateStudentRequest } from '@/api/admin'
 import type { Student } from '@/types'
 import { MOCK_ALL_STUDENTS, MOCK_FILIERES, MOCK_ADMIN_STATS, mkPage } from '@/data/mock'
 
+const PHOTO_MIN = 3
+
+interface PhotoEntry { id: string; url: string; file: File }
+
 const empty = (): CreateStudentRequest => ({ nom: '', prenom: '', email: '', cne: '', filiereId: '' })
+
+// ─── Photo upload zone ────────────────────────────────────────────────────────
+
+function PhotoZone({ photos, onChange }: {
+  photos: PhotoEntry[]
+  onChange: (p: PhotoEntry[]) => void
+}) {
+  const inputRef  = useRef<HTMLInputElement>(null)
+  const [drag, setDrag] = useState(false)
+
+  const addFiles = useCallback((files: FileList | null) => {
+    if (!files) return
+    const next = [...photos]
+    Array.from(files).forEach(file => {
+      if (!file.type.startsWith('image/')) return
+      const url = URL.createObjectURL(file)
+      next.push({ id: crypto.randomUUID(), url, file })
+    })
+    onChange(next)
+  }, [photos, onChange])
+
+  const remove = (id: string) => {
+    onChange(photos.filter(p => p.id !== id))
+  }
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault(); setDrag(false)
+    addFiles(e.dataTransfer.files)
+  }
+
+  const missing = Math.max(0, PHOTO_MIN - photos.length)
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <label className="admin-form-label" style={{ margin: 0 }}>
+          Photos d'enrollement facial *
+          <span style={{
+            marginLeft: 8, fontSize: '0.72rem', fontWeight: 600,
+            color: missing > 0 ? 'var(--danger)' : 'var(--success)',
+          }}>
+            {photos.length}/{PHOTO_MIN} min
+          </span>
+        </label>
+        {photos.length > 0 && (
+          <span style={{ fontSize: '0.72rem', color: 'var(--text-3)' }}>
+            {photos.length} photo{photos.length > 1 ? 's' : ''} sélectionnée{photos.length > 1 ? 's' : ''}
+          </span>
+        )}
+      </div>
+
+      {/* Drop zone */}
+      <div
+        onClick={() => inputRef.current?.click()}
+        onDragOver={e => { e.preventDefault(); setDrag(true) }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={onDrop}
+        style={{
+          border: `2px dashed ${drag ? 'var(--primary)' : missing > 0 ? 'var(--danger)' : 'var(--border-subtle)'}`,
+          borderRadius: 10,
+          padding: '18px 16px',
+          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
+          cursor: 'pointer',
+          background: drag ? 'rgba(11,31,75,0.04)' : missing > 0 ? 'rgba(220,38,38,0.02)' : 'var(--surface-2)',
+          transition: 'all 0.18s',
+        }}
+      >
+        <Upload size={20} color={drag ? 'var(--primary)' : 'var(--text-3)'} />
+        <span style={{ fontSize: '0.8rem', color: 'var(--text-2)', fontWeight: 600 }}>
+          Glisser-déposer ou cliquer pour choisir
+        </span>
+        <span style={{ fontSize: '0.72rem', color: 'var(--text-3)' }}>
+          JPG, PNG — minimum {PHOTO_MIN} photos du visage de l'étudiant
+        </span>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          style={{ display: 'none' }}
+          onChange={e => addFiles(e.target.files)}
+        />
+      </div>
+
+      {/* Thumbnails */}
+      {photos.length > 0 && (
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {photos.map((p, i) => (
+            <div key={p.id} style={{ position: 'relative' }}>
+              <img
+                src={p.url}
+                alt={`Photo ${i + 1}`}
+                style={{
+                  width: 72, height: 72, objectFit: 'cover',
+                  borderRadius: 8, border: '2px solid var(--border-subtle)',
+                  display: 'block',
+                }}
+              />
+              <button
+                type="button"
+                onClick={e => { e.stopPropagation(); remove(p.id) }}
+                style={{
+                  position: 'absolute', top: -6, right: -6,
+                  width: 20, height: 20, borderRadius: '50%',
+                  background: 'var(--danger)', color: '#fff',
+                  border: 'none', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  padding: 0, fontSize: 12, lineHeight: 1,
+                }}
+              >
+                <X size={11} />
+              </button>
+              {i < PHOTO_MIN && (
+                <span style={{
+                  position: 'absolute', bottom: 3, left: 3,
+                  background: 'rgba(11,31,75,0.75)', color: '#fff',
+                  fontSize: '0.6rem', fontWeight: 700,
+                  borderRadius: 4, padding: '1px 4px',
+                }}>
+                  {i + 1}
+                </span>
+              )}
+            </div>
+          ))}
+          {/* Ghost slots for missing */}
+          {Array.from({ length: missing }).map((_, i) => (
+            <div
+              key={`ghost-${i}`}
+              onClick={() => inputRef.current?.click()}
+              style={{
+                width: 72, height: 72, borderRadius: 8,
+                border: '2px dashed var(--danger)',
+                background: 'rgba(220,38,38,0.04)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: 'pointer', color: 'var(--danger)',
+              }}
+            >
+              <Camera size={18} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {missing > 0 && photos.length > 0 && (
+        <p style={{ fontSize: '0.75rem', color: 'var(--danger)', margin: 0, display: 'flex', alignItems: 'center', gap: 4 }}>
+          <AlertTriangle size={13} />
+          Ajoutez encore {missing} photo{missing > 1 ? 's' : ''} pour valider l'enrollement
+        </p>
+      )}
+    </div>
+  )
+}
+
+// ─── Page principale ──────────────────────────────────────────────────────────
 
 export default function StudentsPage() {
   const [search, setSearch]     = useState('')
@@ -13,6 +171,7 @@ export default function StudentsPage() {
   const [mode, setMode]         = useState<'add' | 'edit'>('add')
   const [editId, setEditId]     = useState<string | null>(null)
   const [form, setForm]         = useState(empty())
+  const [photos, setPhotos]     = useState<PhotoEntry[]>([])
   const [deleteDialog, setDel]  = useState<{ open: boolean; id: string; name: string }>({ open: false, id: '', name: '' })
   const [toast, setToast]       = useState<{ msg: string; ok: boolean } | null>(null)
 
@@ -32,22 +191,31 @@ export default function StudentsPage() {
 
   const students = page?.content ?? []
 
-  const createMut = useMutation({ mutationFn: (_d: CreateStudentRequest) => Promise.resolve({} as Student), onSuccess: () => snack('Étudiant ajouté') })
+  const createMut = useMutation({ mutationFn: (_d: CreateStudentRequest) => Promise.resolve({} as Student), onSuccess: () => snack('Étudiant ajouté avec enrollement biométrique') })
   const updateMut = useMutation({ mutationFn: (_p: { id: string; data: Partial<CreateStudentRequest> }) => Promise.resolve({} as Student), onSuccess: () => snack('Étudiant modifié') })
   const deleteMut = useMutation({ mutationFn: (_id: string) => Promise.resolve(), onSuccess: () => snack('Étudiant supprimé') })
 
-  const openAdd  = () => { setMode('add'); setForm(empty()); setDialog(true) }
+  const openAdd  = () => { setMode('add'); setForm(empty()); setPhotos([]); setDialog(true) }
   const openEdit = (s: Student) => {
     setMode('edit'); setEditId(s.id)
     setForm({ nom: s.nom, prenom: s.prenom, email: s.email, cne: s.cne, filiereId: s.filiere?.id || '' })
+    setPhotos([])
     setDialog(true)
   }
+
+  const canSave = () => {
+    if (!form.cne || !form.nom || !form.prenom) return false
+    if (mode === 'add' && photos.length < PHOTO_MIN) return false
+    return true
+  }
+
   const save = () => {
-    if (!form.cne || !form.nom) return
+    if (!canSave()) return
     if (mode === 'add') createMut.mutate(form)
     else if (editId) updateMut.mutate({ id: editId, data: form })
     setDialog(false)
   }
+
   const confirmDelete = () => { deleteMut.mutate(deleteDialog.id); setDel(d => ({ ...d, open: false })) }
 
   const f = (k: keyof CreateStudentRequest) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -72,7 +240,7 @@ export default function StudentsPage() {
 
       <div className="admin-content">
         <div className="admin-card">
-          {/* Action bar sticky */}
+          {/* Action bar */}
           <div className="admin-action-bar">
             <div className="admin-search-wrap">
               <Search className="admin-search-icon" size={15} />
@@ -123,8 +291,15 @@ export default function StudentsPage() {
                     <td className="admin-cell-sub">{s.email}</td>
                     <td>
                       {s.biometricEnrolled
-                        ? <span className="admin-chip" style={{ background: 'var(--success-bg)', color: 'var(--success)' }}>Inscrit</span>
-                        : <span className="admin-chip" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>Non inscrit</span>
+                        ? (
+                          <span className="admin-chip" style={{ background: 'var(--success-bg)', color: 'var(--success)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <CheckCircle2 size={11} /> Enrollé
+                          </span>
+                        ) : (
+                          <span className="admin-chip" style={{ background: 'var(--danger-bg)', color: 'var(--danger)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <ImageOff size={11} /> Non enrollé
+                          </span>
+                        )
                       }
                     </td>
                     <td>
@@ -145,29 +320,33 @@ export default function StudentsPage() {
       {/* Add / Edit modal */}
       {dialogOpen && (
         <div className="admin-overlay" onClick={() => setDialog(false)}>
-          <div className="admin-modal" onClick={e => e.stopPropagation()}>
+          <div className="admin-modal" style={{ maxWidth: 560 }} onClick={e => e.stopPropagation()}>
             <div className="admin-modal-header">
-              {mode === 'add' ? 'Ajouter un étudiant' : "Modifier l'étudiant"}
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {mode === 'add' ? <><Plus size={16} /> Ajouter un étudiant</> : <><Edit size={16} /> Modifier l'étudiant</>}
+              </span>
               <button className="admin-icon-btn" onClick={() => setDialog(false)}><X size={18} /></button>
             </div>
+
             <div className="admin-modal-body">
+              {/* Champs identité */}
               <div className="admin-form-row">
                 <div className="admin-form-group">
                   <label className="admin-form-label">Prénom *</label>
-                  <input className="admin-form-input" value={form.prenom} onChange={f('prenom')} />
+                  <input className="admin-form-input" value={form.prenom} onChange={f('prenom')} placeholder="ex: Sayouba" />
                 </div>
                 <div className="admin-form-group">
                   <label className="admin-form-label">Nom *</label>
-                  <input className="admin-form-input" value={form.nom} onChange={f('nom')} />
+                  <input className="admin-form-input" value={form.nom} onChange={f('nom')} placeholder="ex: Ouedraogo" />
                 </div>
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">CNE *</label>
-                <input className="admin-form-input" value={form.cne} onChange={f('cne')} />
+                <input className="admin-form-input" value={form.cne} onChange={f('cne')} placeholder="ex: R123456" />
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">Email</label>
-                <input type="email" className="admin-form-input" value={form.email} onChange={f('email')} />
+                <input type="email" className="admin-form-input" value={form.email} onChange={f('email')} placeholder="etudiant@fst.ac.ma" />
               </div>
               <div className="admin-form-group">
                 <label className="admin-form-label">Filière</label>
@@ -178,11 +357,37 @@ export default function StudentsPage() {
                   ))}
                 </select>
               </div>
+
+              {/* Séparateur */}
+              <div style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 0' }} />
+
+              {/* Zone photos */}
+              {mode === 'add' ? (
+                <PhotoZone photos={photos} onChange={setPhotos} />
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <label className="admin-form-label">Mettre à jour les photos d'enrollement</label>
+                  <PhotoZone photos={photos} onChange={setPhotos} />
+                  <p style={{ fontSize: '0.75rem', color: 'var(--text-3)', margin: 0 }}>
+                    Laisser vide pour conserver les photos existantes.
+                  </p>
+                </div>
+              )}
             </div>
+
             <div className="admin-modal-footer">
               <button className="btn btn-ghost" onClick={() => setDialog(false)}>Annuler</button>
-              <button className="btn btn-primary" onClick={save}>
-                {mode === 'add' ? <><Plus size={14} /> Ajouter</> : <><CheckCircle2 size={14} /> Enregistrer</>}
+              <button
+                className="btn btn-primary"
+                onClick={save}
+                disabled={!canSave()}
+                title={mode === 'add' && photos.length < PHOTO_MIN ? `Ajoutez au moins ${PHOTO_MIN} photos` : ''}
+                style={{ opacity: canSave() ? 1 : 0.5, cursor: canSave() ? 'pointer' : 'not-allowed' }}
+              >
+                {mode === 'add'
+                  ? <><Camera size={14} /> Enregistrer & Enroller</>
+                  : <><CheckCircle2 size={14} /> Enregistrer</>
+                }
               </button>
             </div>
           </div>
