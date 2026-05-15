@@ -12,6 +12,7 @@ export interface CreateTeacherRequest {
   nom: string
   prenom: string
   email: string
+  password: string
   grade?: string
   departement?: string
 }
@@ -20,6 +21,7 @@ export interface CreateStudentRequest {
   nom: string
   prenom: string
   email: string
+  password: string
   cne: string
   filiereId: string
 }

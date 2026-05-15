@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
-import { Users, Plus, Edit, Trash2, Search, CheckCircle2, AlertTriangle, X, Camera, Upload, ImageOff } from 'lucide-react'
+import { Users, Plus, Edit, Trash2, Search, CheckCircle2, AlertTriangle, X, Camera, Upload, ImageOff, Eye, EyeOff, KeyRound } from 'lucide-react'
 import { type CreateStudentRequest } from '@/api/admin'
 import type { Student } from '@/types'
 import { MOCK_ALL_STUDENTS, MOCK_FILIERES, MOCK_ADMIN_STATS, mkPage } from '@/data/mock'
@@ -9,7 +9,50 @@ const PHOTO_MIN = 3
 
 interface PhotoEntry { id: string; url: string; file: File }
 
-const empty = (): CreateStudentRequest => ({ nom: '', prenom: '', email: '', cne: '', filiereId: '' })
+interface FormState {
+  nom: string; prenom: string; email: string
+  cne: string; filiereId: string
+  password: string; confirmPassword: string
+}
+
+const empty = (): FormState => ({ nom: '', prenom: '', email: '', cne: '', filiereId: '', password: '', confirmPassword: '' })
+
+// ─── Champ mot de passe avec toggle visibilité ────────────────────────────────
+
+function PasswordField({ label, value, onChange, placeholder }: {
+  label: string; value: string
+  onChange: (v: string) => void
+  placeholder?: string
+}) {
+  const [show, setShow] = useState(false)
+  return (
+    <div className="admin-form-group">
+      <label className="admin-form-label">{label}</label>
+      <div style={{ position: 'relative' }}>
+        <input
+          type={show ? 'text' : 'password'}
+          className="admin-form-input"
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          placeholder={placeholder}
+          style={{ paddingRight: 38 }}
+        />
+        <button
+          type="button"
+          onClick={() => setShow(s => !s)}
+          style={{
+            position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
+            background: 'none', border: 'none', cursor: 'pointer',
+            color: 'var(--text-3)', padding: 0, display: 'flex',
+          }}
+          tabIndex={-1}
+        >
+          {show ? <EyeOff size={15} /> : <Eye size={15} />}
+        </button>
+      </div>
+    </div>
+  )
+}
 
 // ─── Photo upload zone ────────────────────────────────────────────────────────
 
@@ -166,14 +209,15 @@ function PhotoZone({ photos, onChange }: {
 // ─── Page principale ──────────────────────────────────────────────────────────
 
 export default function StudentsPage() {
-  const [search, setSearch]     = useState('')
-  const [dialogOpen, setDialog] = useState(false)
-  const [mode, setMode]         = useState<'add' | 'edit'>('add')
-  const [editId, setEditId]     = useState<string | null>(null)
-  const [form, setForm]         = useState(empty())
-  const [photos, setPhotos]     = useState<PhotoEntry[]>([])
-  const [deleteDialog, setDel]  = useState<{ open: boolean; id: string; name: string }>({ open: false, id: '', name: '' })
-  const [toast, setToast]       = useState<{ msg: string; ok: boolean } | null>(null)
+  const [search, setSearch]      = useState('')
+  const [dialogOpen, setDialog]  = useState(false)
+  const [mode, setMode]          = useState<'add' | 'edit'>('add')
+  const [editId, setEditId]      = useState<string | null>(null)
+  const [form, setForm]          = useState(empty())
+  const [photos, setPhotos]      = useState<PhotoEntry[]>([])
+  const [resetPwd, setResetPwd]  = useState(false)
+  const [deleteDialog, setDel]   = useState<{ open: boolean; id: string; name: string }>({ open: false, id: '', name: '' })
+  const [toast, setToast]        = useState<{ msg: string; ok: boolean } | null>(null)
 
   const snack = (msg: string, ok = true) => { setToast({ msg, ok }); setTimeout(() => setToast(null), 3000) }
 
@@ -195,31 +239,48 @@ export default function StudentsPage() {
   const updateMut = useMutation({ mutationFn: (_p: { id: string; data: Partial<CreateStudentRequest> }) => Promise.resolve({} as Student), onSuccess: () => snack('Étudiant modifié') })
   const deleteMut = useMutation({ mutationFn: (_id: string) => Promise.resolve(), onSuccess: () => snack('Étudiant supprimé') })
 
-  const openAdd  = () => { setMode('add'); setForm(empty()); setPhotos([]); setDialog(true) }
+  const openAdd  = () => { setMode('add'); setForm(empty()); setPhotos([]); setResetPwd(false); setDialog(true) }
   const openEdit = (s: Student) => {
-    setMode('edit'); setEditId(s.id)
-    setForm({ nom: s.nom, prenom: s.prenom, email: s.email, cne: s.cne, filiereId: s.filiere?.id || '' })
+    setMode('edit'); setEditId(s.id); setResetPwd(false)
+    setForm({ nom: s.nom, prenom: s.prenom, email: s.email, cne: s.cne, filiereId: s.filiere?.id || '', password: '', confirmPassword: '' })
     setPhotos([])
     setDialog(true)
+  }
+
+  const pwdError = (): string | null => {
+    const needPwd = mode === 'add' || resetPwd
+    if (!needPwd) return null
+    if (!form.password) return 'Le mot de passe est requis'
+    if (form.password.length < 8) return 'Minimum 8 caractères'
+    if (form.password !== form.confirmPassword) return 'Les mots de passe ne correspondent pas'
+    return null
   }
 
   const canSave = () => {
     if (!form.cne || !form.nom || !form.prenom) return false
     if (mode === 'add' && photos.length < PHOTO_MIN) return false
+    if (pwdError() !== null) return false
     return true
   }
 
   const save = () => {
     if (!canSave()) return
-    if (mode === 'add') createMut.mutate(form)
-    else if (editId) updateMut.mutate({ id: editId, data: form })
+    const payload: CreateStudentRequest = {
+      nom: form.nom, prenom: form.prenom, email: form.email,
+      cne: form.cne, filiereId: form.filiereId, password: form.password,
+    }
+    if (mode === 'add') createMut.mutate(payload)
+    else if (editId) updateMut.mutate({ id: editId, data: resetPwd ? payload : { nom: form.nom, prenom: form.prenom, email: form.email, cne: form.cne, filiereId: form.filiereId, password: '' } })
     setDialog(false)
   }
 
   const confirmDelete = () => { deleteMut.mutate(deleteDialog.id); setDel(d => ({ ...d, open: false })) }
 
-  const f = (k: keyof CreateStudentRequest) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+  const f = (k: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm(p => ({ ...p, [k]: e.target.value }))
+
+  const err = pwdError()
+  const showPwdFields = mode === 'add' || resetPwd
 
   const bioEnrolled = students.filter(s => s.biometricEnrolled).length
 
@@ -358,7 +419,52 @@ export default function StudentsPage() {
                 </select>
               </div>
 
-              {/* Séparateur */}
+              {/* Séparateur mot de passe */}
+              <div style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 0' }} />
+
+              {/* En mode édition : bouton optionnel reset */}
+              {mode === 'edit' && (
+                <button
+                  type="button"
+                  onClick={() => setResetPwd(v => !v)}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 6,
+                    background: resetPwd ? 'var(--primary)' : 'var(--surface-2)',
+                    color: resetPwd ? '#fff' : 'var(--text-2)',
+                    border: `1px solid ${resetPwd ? 'var(--primary)' : 'var(--border-subtle)'}`,
+                    borderRadius: 8, padding: '7px 14px',
+                    fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer',
+                    alignSelf: 'flex-start', transition: 'all 0.15s',
+                  }}
+                >
+                  <KeyRound size={13} />
+                  {resetPwd ? 'Annuler la réinitialisation' : 'Réinitialiser le mot de passe'}
+                </button>
+              )}
+
+              {showPwdFields && (
+                <>
+                  <PasswordField
+                    label={mode === 'add' ? 'Mot de passe *' : 'Nouveau mot de passe *'}
+                    value={form.password}
+                    onChange={v => setForm(p => ({ ...p, password: v }))}
+                    placeholder="Minimum 8 caractères"
+                  />
+                  <PasswordField
+                    label="Confirmer le mot de passe *"
+                    value={form.confirmPassword}
+                    onChange={v => setForm(p => ({ ...p, confirmPassword: v }))}
+                    placeholder="Répéter le mot de passe"
+                  />
+                  {err && (
+                    <p style={{ fontSize: '0.75rem', color: 'var(--danger)', margin: 0, display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <AlertTriangle size={13} /> {err}
+                    </p>
+                  )}
+                </>
+              )}
+
+              {/* Séparateur photos */}
               <div style={{ height: 1, background: 'var(--border-subtle)', margin: '4px 0' }} />
 
               {/* Zone photos */}
