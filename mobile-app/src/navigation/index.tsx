@@ -3,15 +3,12 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { Ionicons } from '@expo/vector-icons'
 import { useAuthStore } from '@/store/auth.store'
-import type { Student } from '@/types'
-
 import LoginScreen from '@/screens/auth/LoginScreen'
 import DashboardScreen from '@/screens/student/DashboardScreen'
 import ModulesScreen from '@/screens/student/ModulesScreen'
 import ModuleDetailScreen from '@/screens/student/ModuleDetailScreen'
 import NotificationsScreen from '@/screens/student/NotificationsScreen'
 import ProfileScreen from '@/screens/student/ProfileScreen'
-import EnrollmentScreen from '@/screens/student/EnrollmentScreen'
 import ScannerScreen from '@/screens/scanner/ScannerScreen'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -40,17 +37,12 @@ export type ScannerStackParams = {
   Scanner: undefined
 }
 
-export type EnrollStackParams = {
-  Enrollment: undefined
-}
-
 // ─── Navigators ───────────────────────────────────────────────────────────────
-const Root        = createNativeStackNavigator<RootStackParams>()
-const AuthStack   = createNativeStackNavigator<AuthStackParams>()
-const AppStack    = createNativeStackNavigator<AppStackParams>()
-const ScanStack   = createNativeStackNavigator<ScannerStackParams>()
-const EnrollStack = createNativeStackNavigator<EnrollStackParams>()
-const Tab         = createBottomTabNavigator<TabParams>()
+const Root      = createNativeStackNavigator<RootStackParams>()
+const AuthStack = createNativeStackNavigator<AuthStackParams>()
+const AppStack  = createNativeStackNavigator<AppStackParams>()
+const ScanStack = createNativeStackNavigator<ScannerStackParams>()
+const Tab       = createBottomTabNavigator<TabParams>()
 
 function AuthNavigator() {
   return (
@@ -115,23 +107,11 @@ function ScannerNavigator() {
   )
 }
 
-function EnrollNavigator() {
-  return (
-    <EnrollStack.Navigator screenOptions={{ headerShown: false }}>
-      <EnrollStack.Screen name="Enrollment" component={EnrollmentScreen} />
-    </EnrollStack.Navigator>
-  )
-}
-
 function AppNavigator() {
-  const user    = useAuthStore((s) => s.user)
-  const student = user as Student | null
+  const user = useAuthStore((s) => s.user)
+  const isTeacher = user?.role === 'ENSEIGNANT' || user?.role === 'CAPTEUR'
 
-  const isTeacher      = user?.role === 'ENSEIGNANT' || user?.role === 'CAPTEUR'
-  const needsEnrollment = user?.role === 'ETUDIANT' && student?.biometricEnrolled === false
-
-  if (isTeacher)       return <ScannerNavigator />
-  if (needsEnrollment) return <EnrollNavigator />
+  if (isTeacher) return <ScannerNavigator />
   return <StudentNavigator />
 }
 
