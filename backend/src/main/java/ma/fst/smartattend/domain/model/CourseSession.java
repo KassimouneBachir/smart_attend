@@ -38,6 +38,7 @@ public class CourseSession {
     @Column(name = "date_fin")
     private Instant dateFin;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private SessionStatus statut = SessionStatus.PLANNED;

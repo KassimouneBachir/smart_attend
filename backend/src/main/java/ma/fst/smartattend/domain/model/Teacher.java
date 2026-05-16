@@ -2,6 +2,7 @@ package ma.fst.smartattend.domain.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder; 
 
 @Entity
 @Table(name = "enseignants")
@@ -10,13 +11,15 @@ import lombok.*;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@SuperBuilder 
 public class Teacher extends User {
 
     private String grade;
+    
 
     private String departement;
 
+    @Builder.Default
     @Column(name = "mfa_enabled")
     private boolean mfaEnabled = false;
 

@@ -7,9 +7,11 @@ import java.util.UUID;
 @Data
 @Builder
 public class RecognitionResponse {
-    private boolean reconnu;        
-    private UUID etudiantId;        
-    private String nomComplet;      
-    private double scoreConfiance;  
-    private String statut;          
+    private boolean success;        
+    private UUID studentId;        
+    private String studentName;      
+    private double score;  
+    private String statut;
+    private String timestamp;
+    private String message;      
 }

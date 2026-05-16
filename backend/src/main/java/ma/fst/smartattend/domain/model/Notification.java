@@ -24,8 +24,9 @@ public class Notification {
     private User user;
 
     @Column(nullable = false)
-    private String message;
+    private String content;
 
+    @Builder.Default
     @Column(nullable = false)
     private boolean isRead = false; // "isRead" est plus explicite pour un boolean
 

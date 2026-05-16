@@ -23,6 +23,7 @@ public class Sensor {
     @Column(name = "device_token_hash", nullable = false, unique = true)
     private String deviceTokenHash;
 
+    @Builder.Default
     @Column(nullable = false)
     private boolean actif = true;
 

@@ -2,6 +2,7 @@ package ma.fst.smartattend.domain.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import lombok.experimental.SuperBuilder;
 
 import java.time.LocalDate;
 
@@ -12,7 +13,7 @@ import java.time.LocalDate;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@SuperBuilder
 public class Student extends User {
 
     @Column(nullable = false, unique = true)
@@ -25,12 +26,17 @@ public class Student extends User {
     @Column(name = "embedding_path")
     private String embeddingPath;
 
+    @Column(unique = true)
+    private String apogee;
+
     @Column(name = "enrollment_date")
     private LocalDate enrollmentDate;
 
+    @Builder.Default
     @Column(name = "biometric_enrolled")
     private boolean biometricEnrolled = false;
 
+    @Builder.Default
     @Column(name = "biometric_consent")
     private boolean biometricConsent = false;
 }

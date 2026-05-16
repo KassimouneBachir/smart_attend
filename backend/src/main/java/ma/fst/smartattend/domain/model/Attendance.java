@@ -27,11 +27,11 @@ public class Attendance {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "seance_id", nullable = false)
-    private CourseSession seance;
+    private CourseSession session;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "etudiant_id", nullable = false)
-    private Student etudiant;
+    private Student student;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -41,6 +41,7 @@ public class Attendance {
     @Column(nullable = false)
     private AttendanceMethod methode;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private AttendanceStatus statut = AttendanceStatus.PRESENT;

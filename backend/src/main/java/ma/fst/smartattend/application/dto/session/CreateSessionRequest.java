@@ -8,6 +8,7 @@ import java.util.UUID;
 public class CreateSessionRequest {
     private UUID moduleId;
     private UUID salleId;
+    private UUID teacherId;
     private LocalDateTime dateDebut;
     private int dureeMinutes;
 }
