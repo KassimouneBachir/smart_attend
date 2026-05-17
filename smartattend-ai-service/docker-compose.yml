@@ -1,0 +1,13 @@
+services:
+  ai-service:
+    build: .
+    container_name: smartattend-ai-service
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - insightface-models:/root/.insightface
+    restart: unless-stopped
+
+volumes:
+  insightface-models:

@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+.env
+data/students_db.json
+*.mp4
+*.avi
+*.mov
+.DS_Store

@@ -9,11 +9,11 @@ spring:
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
-      ddl-auto: update # Laisse Hibernate créer les tables pour ce premier test
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+        dialect: org.hibernate.dialect.PostgreSQL16Dialect
         
   flyway:
     enabled: true
@@ -26,19 +26,21 @@ spring:
       port: 6379
       password: ${SPRING_DATA_REDIS_PASSWORD:changeme}
 
-# ─── CONFIGURATION SMARTATTEND (Alignée sur AppProperties) ──────────────────
+# ─── CONFIGURATION SMARTATTEND ────────────────────────────────────────────────
 app:
   jwt:
     secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
-    accessTokenExpirationMs: ${JWT_ACCESS_TTL_MS:3600000} # 1 heure par défaut
-    refreshTokenExpirationMs: ${JWT_REFRESH_TTL_MS:604800000} # 7 jours
+    accessTokenExpirationMs: ${JWT_ACCESS_TTL_MS:3600000}
+    refreshTokenExpirationMs: ${JWT_REFRESH_TTL_MS:604800000}
   
   auth:
     maxLoginAttempts: 5
 
   ai:
-    service-url: ${AI_SERVICE_URL:http://localhost:8001}
-    recognition-threshold: ${RECOGNITION_THRESHOLD:0.85} 
+    # ✅ URL du service IA - CENTRALISÉ ici (pas de duplication)
+    service-url: ${AI_SERVICE_URL:http://localhost:8000}
+    # ✅ Seuil de confiance minimum pour reconnaissance (0.0 - 1.0)
+    recognition-threshold: ${RECOGNITION_THRESHOLD:0.85}
 
   minio:
     url: ${MINIO_URL:http://localhost:9000}
@@ -47,14 +49,14 @@ app:
     bucket-embeddings: ${MINIO_BUCKET_EMBEDDINGS:embeddings}
 
   embedding:
-    aes-key: ${EMBEDDING_AES_KEY:ma-cle-secrete-aes-256} 
+    aes-key: ${EMBEDDING_AES_KEY:ma-cle-secrete-aes-256}
 
+  # ✅ Configuration d'absence - CENTRALISÉE ici
   absence:
-    alert-threshold-percent: 33 
-    late-threshold-minutes: 15 
-
-  ai-service:
-    url: http://localhost:5000
+    # % d'absences avant alerte
+    alert-threshold-percent: 33
+    # Minutes après le début du cours = RETARD
+    late-threshold-minutes: 15
 
 # ─── RESILIENCE & MONITORING ──────────────────────────────────────────────────
 resilience4j:

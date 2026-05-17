@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+python-multipart
+numpy
+opencv-python-headless
+insightface
+onnxruntime
+scikit-image
+Pillow
+psycopg2-binary
+pydantic
+python-dotenv

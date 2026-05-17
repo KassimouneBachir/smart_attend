@@ -12,6 +12,7 @@ public class AppProperties {
     private final Jwt jwt = new Jwt();
     private final Auth auth = new Auth();
     private final Ai ai = new Ai();
+    private final Absence absence = new Absence();
 
     @Data
     public static class Jwt {
@@ -29,5 +30,11 @@ public class AppProperties {
     public static class Ai {
         private String serviceUrl;
         private double recognitionThreshold;
+    }
+
+    @Data
+    public static class Absence {
+        private int alertThresholdPercent;
+        private int lateThresholdMinutes;
     }
 }

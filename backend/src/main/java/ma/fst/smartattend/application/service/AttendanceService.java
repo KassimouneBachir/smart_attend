@@ -28,6 +28,7 @@ public class AttendanceService implements MarkAttendanceUseCase {
     private final StudentJpaRepository studentRepository;
     private final SessionJpaRepository sessionRepository;
     private final AiFaceRecognitionPort aiPort;
+        private final ma.fst.smartattend.infrastructure.config.AppProperties appProperties;
     private final SimpMessagingTemplate messagingTemplate; // Injecté pour le temps réel
 
     @Override
@@ -45,10 +46,11 @@ public class AttendanceService implements MarkAttendanceUseCase {
                 .map(Student::getId)
                 .collect(Collectors.toList());
 
-        // 3. Appel de l'IA
-        UUID recognizedStudentId = aiPort.recognize(request.getImageBase64(), allowedIds);
+        // 3. Appel de l'IA (on passe le threshold défini dans la config)
+        double threshold = appProperties.getAi().getRecognitionThreshold();
+        var recognitionResult = aiPort.recognize(request.getImageBase64(), allowedIds, threshold);
 
-        if (recognizedStudentId == null) {
+        if (recognitionResult == null || !recognitionResult.recognized() || recognitionResult.studentId() == null) {
             return RecognitionResponse.builder()
                     .success(false)
                     .message("Visage non reconnu")
@@ -56,7 +58,7 @@ public class AttendanceService implements MarkAttendanceUseCase {
         }
 
         // 4. Récupération de l'étudiant
-        Student student = studentRepository.findById(recognizedStudentId)
+        Student student = studentRepository.findById(recognitionResult.studentId())
                 .orElseThrow(() -> new RuntimeException("Étudiant absent de la base"));
 
         // 5. Gestion des doublons
@@ -69,15 +71,23 @@ public class AttendanceService implements MarkAttendanceUseCase {
         }
 
         // 6. Enregistrement en base
+        Instant now = Instant.now();
+
+        // Calcul du statut (PRESENT vs LATE) basé sur la config app.absence.late-threshold-minutes
+        int lateMinutes = appProperties.getAbsence().getLateThresholdMinutes();
+        Instant lateThresholdTime = session.getDateDebut().plusSeconds(lateMinutes * 60L);
+
+        AttendanceStatus statut = now.isAfter(lateThresholdTime) ? AttendanceStatus.LATE : AttendanceStatus.PRESENT;
+
         Attendance attendance = Attendance.builder()
                 .session(session)
                 .student(student)
                 .methode(AttendanceMethod.FACE_RECOGNITION)
-                .statut(AttendanceStatus.PRESENT)
-                .confianceScore(0.95)
+                .statut(statut)
+                .confianceScore(recognitionResult.score())
                 .build();
 
-        attendanceRepository.save(attendance);
+        Attendance saved = attendanceRepository.save(attendance);
 
         // --- 7. NOTIFICATION WEBSOCKET (CONTRAT 4.7) ---
         // On envoie les infos au topic spécifique de cette séance
@@ -88,8 +98,8 @@ public class AttendanceService implements MarkAttendanceUseCase {
                 .message("PRESENCE_ENREGISTREE") // Type de message pour le front
                 .studentId(student.getId())
                 .studentName(student.getPrenom() + " " + student.getNom())
-                .score(0.95)
-                .timestamp(Instant.now().toString())
+                .score(saved.getConfianceScore() != null ? saved.getConfianceScore() : 0.0)
+                .timestamp(saved.getTimestamp() != null ? saved.getTimestamp().toString() : Instant.now().toString())
                 .build();
 
         messagingTemplate.convertAndSend(destination, wsMessage);

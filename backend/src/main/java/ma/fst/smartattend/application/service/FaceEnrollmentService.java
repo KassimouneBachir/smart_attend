@@ -49,8 +49,12 @@ public class FaceEnrollmentService {
             throw new RuntimeException("Échec de l'enrôlement : l'IA n'a détecté aucun visage valide.");
         }
 
-        // 4. Mise à jour du statut de l'étudiant (Optionnel)
-        // On pourrait marquer student.setEnrolled(true) si tu as ce champ
+        // 4. Mise à jour du statut biométrique de l'étudiant
+        student.setBiometricEnrolled(true);
+        student.setBiometricConsent(true);
         studentRepository.save(student);
+
+        // 5. Log succès
+        System.out.println("Étudiant " + studentId + " enrôlé avec succès.");
     }
 }

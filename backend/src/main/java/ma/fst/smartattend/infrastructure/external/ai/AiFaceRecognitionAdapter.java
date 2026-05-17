@@ -3,7 +3,7 @@ package ma.fst.smartattend.infrastructure.external.ai;
 import lombok.RequiredArgsConstructor;
 import ma.fst.smartattend.domain.port.out.AiFaceRecognitionPort;
 import ma.fst.smartattend.infrastructure.external.ai.dto.*;
-import org.springframework.beans.factory.annotation.Value;
+import ma.fst.smartattend.infrastructure.config.AppProperties;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
@@ -15,42 +15,51 @@ import java.util.UUID;
 public class AiFaceRecognitionAdapter implements AiFaceRecognitionPort {
 
     private final RestTemplate restTemplate;
+    private final AppProperties appProperties;
 
-    @Value("${app.ai-service.url}")
-    private String aiServiceUrl;
+    private String getAiServiceUrl() {
+        // Use the configured URL from AppProperties.ai.serviceUrl
+        return appProperties.getAi().getServiceUrl();
+    }
 
     @Override
-    public UUID recognize(String imageBase64, List<UUID> studentIds) {
-        // On envoie l'image et la liste des IDs autorisés pour limiter la recherche de l'IA
+    public RecognitionResult recognize(String imageBase64, List<UUID> studentIds, double threshold) {
         AiRecognizeRequest request = AiRecognizeRequest.builder()
                 .imageBase64(imageBase64)
-                .allowedStudentIds(studentIds) 
+                .allowedStudentIds(studentIds)
+                .threshold(threshold)
                 .build();
 
         AiRecognizeResponse response = restTemplate.postForObject(
-                aiServiceUrl + "/recognize", request, AiRecognizeResponse.class);
+                getAiServiceUrl() + "/recognize", request, AiRecognizeResponse.class);
 
         if (response != null && response.isSuccess() && response.getStudentId() != null) {
-            return UUID.fromString(response.getStudentId());
+            try {
+                UUID id = UUID.fromString(response.getStudentId());
+                return new RecognitionResult(id, response.getConfidence(), true);
+            } catch (Exception e) {
+                return new RecognitionResult(null, response.getConfidence(), false);
+            }
         }
-        return null;
+
+        return new RecognitionResult(null, response != null ? response.getConfidence() : 0.0, false);
     }
 
     @Override
     public boolean enrollStudent(UUID studentId, List<String> imagesBase64) {
         AiEnrollRequest request = AiEnrollRequest.builder()
                 .studentId(studentId.toString())
-                .imagesBase64(imagesBase64) // On envoie plusieurs photos pour plus de précision
+                .imagesBase64(imagesBase64)
                 .build();
 
         AiEnrollResponse response = restTemplate.postForObject(
-                aiServiceUrl + "/enroll", request, AiEnrollResponse.class);
+                getAiServiceUrl() + "/enroll", request, AiEnrollResponse.class);
 
         return response != null && response.isStatus();
     }
 
     @Override
     public void deleteEmbedding(UUID studentId) {
-        restTemplate.delete(aiServiceUrl + "/embeddings/" + studentId);
+        restTemplate.delete(getAiServiceUrl() + "/embeddings/" + studentId);
     }
 }

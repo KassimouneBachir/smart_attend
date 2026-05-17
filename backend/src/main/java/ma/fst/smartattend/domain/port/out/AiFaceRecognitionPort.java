@@ -5,7 +5,7 @@ import java.util.UUID;
 
 public interface AiFaceRecognitionPort {
 
-    UUID recognize(String imageBase64, List<UUID> studentIds);
+    RecognitionResult recognize(String imageBase64, List<UUID> studentIds, double threshold);
 
     boolean enrollStudent(UUID studentId, List<String> photosBase64);
 
