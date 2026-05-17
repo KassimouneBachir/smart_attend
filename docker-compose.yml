@@ -67,7 +67,7 @@ services:
       dockerfile: dockerfile
     container_name: smartattend-ai-service
     ports:
-      - "8000:8000"
+      - "8001:8000"
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-smartattend}:${POSTGRES_PASSWORD:-changeme}@postgres:5432/${POSTGRES_DB:-smartattend_db}
       APP_ENV: ${APP_ENV:-production}
@@ -100,6 +100,9 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-smartattend}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
       SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      # Force Hibernate dialect to a widely available PostgreSQL dialect
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.PostgreSQLDialect
+      SPRING_JPA_DATABASE_PLATFORM: org.hibernate.dialect.PostgreSQLDialect
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD:-changeme}
@@ -144,6 +147,7 @@ services:
       - "443:443"
     volumes:
       - ./infra/docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/docker/nginx/html:/usr/share/nginx/html:ro
     depends_on:
       - backend
     networks:

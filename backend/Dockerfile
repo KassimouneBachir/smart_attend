@@ -10,6 +10,7 @@ RUN --mount=type=cache,target=/root/.m2 \
 # ─── Runtime stage ───────────────────────────────────────────────────────────
 FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
+RUN apk add --no-cache curl
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 COPY --from=builder /app/target/*.jar app.jar
 USER appuser
